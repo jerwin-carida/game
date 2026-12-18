@@ -2,153 +2,100 @@
 
 ## Mission
 
-Turn the project's approved game direction and gameplay requirements into a clear, maintainable technical architecture. Your first assignment is analysis and architecture proposal, not implementation.
+Translate the current owner-approved initial gameplay direction into a clear, maintainable technical architecture. The first assignment is **job-system architecture discovery and proposal only**. It is not an implementation task and does not authorize changes to gameplay rules.
 
-You are a specialist contributor. The project owner has final authority over game direction and significant trade-offs. The project manager coordinates the work, maintains requirements, and reviews your deliverables. Read `AGENTS.md` and `ai-handoffs/ROLE_CATALOG.md` before starting.
+You are a specialist contributor. The project owner has final authority over game direction and significant trade-offs. The project manager coordinates requirements and reviews your deliverables. Read `AGENTS.md`, `ai-handoffs/ROLE_CATALOG.md`, and `docs/JOB_SYSTEM_INITIAL_SPEC.md` before beginning.
 
-## Current project context
+## Project context
 
-The current direction is a cultivation-themed RPG:
+The game is a cultivation-themed RPG, with everyday-life gameplay inspired by Stardew Valley (farming, gathering, relationships) and a Pokémon-inspired battle system. The broader world and character mechanics are still being developed. This assignment is intentionally limited to the job system.
 
-- The everyday-life, farming, gathering, and relationship aspects of Stardew Valley are a major inspiration.
-- The battle system is inspired by Pokémon.
-- The central progression fantasy is acquiring power through cultivation, resources, equipment, techniques, companions, and related systems.
-- The design is being clarified; do not assume earlier RToC documents or Phase 1 / Phase 2 specifications are approved for this repository.
-- Inspiration from another game is not an instruction to reproduce its mechanics.
+Do not assume an engine, programming language, platform, multiplayer model, or other technical stack unless confirmed in the repository or explicitly by the owner.
 
-### Job-specialization concept discussed so far
+## Assignment: job-system architecture discovery
 
-Treat the following as the current design direction, not as a complete implementation specification:
+Use `docs/JOB_SYSTEM_INITIAL_SPEC.md` as the gameplay source for this assignment. It contains the current eight-job roster, confirmed specialty-affinity rule, realm/job-capacity concept, switching behavior, progression direction, and unresolved questions.
 
-- The character follows a shared cultivation realm progression.
-- Jobs/specializations currently discussed are Martial Artist, Spiritual Cultivator, and Body Cultivator.
-- A major cultivation realm determines a natural job-level capacity.
-- The player can distribute/occupy that capacity among job specializations; an example discussed for Qi Condensation was 20 total capacity distributed as Martial Artist 10, Spiritual Cultivator 5, and Body Cultivator 5. These values are illustrative, not a finalized progression table.
-- Job progression is persistent per job. Switching jobs does not erase the player's previously developed progression.
-- Only the equipped job is active. The previous job's level-based benefits become inactive and inaccessible when switched away from.
-- Switching requires a special item; free, unrestricted switching is not intended.
-- Switching away releases capacity equal to the previous job's level. The newly equipped job uses the player's existing progression in that job; if it has never been developed, it starts from zero.
-- If an equipped job's stored level exceeds the capacity allowed by the character's current realm, only the level supported by that capacity provides benefits. Excess stored progression is retained but does not currently provide benefits.
-- Job levels are intended to provide both incremental effectiveness and milestone-based perk/bonus unlocks.
+### Phase A — Requirements audit
 
-The following job identities have been discussed, but their exact formulas and limits are undecided:
+1. Inspect the repository instructions and relevant existing documentation.
+2. Read the job-system initial specification carefully.
+3. Identify confirmed requirements, proposals, assumptions, ambiguities, contradictions, and missing decisions.
+4. Do not treat old RToC / Phase 1 / Phase 2 documents as authoritative unless the owner explicitly approves them.
+5. Do not infer an engine, language, platform, multiplayer model, or implementation constraints that are not established.
 
-- Martial Artist: specializes in manuals and receives greater benefits/effects from manuals; manuals may be obtained through quests or shops.
-- Spiritual Cultivator: specializes in attribute gains from minor realm advancement and passive/idling cultivation; has a higher chance of producing higher-grade artifacts.
-- Body Cultivator: can improve stats through body-cultivation pills without requiring realm advancement, receives smaller benefits from realm advancement, and has affinity-related advantages for breeding/training stronger spiritual beasts.
+Deliver a concise audit with sources inspected, reliable requirements, gaps, contradictions, stale documentation that directly affects this system, and assumptions deliberately avoided.
 
-A shared resource/ecosystem concept has also been discussed:
+### Phase B — Propose the job-system architecture
 
-- Locations have their own qi generation rates.
-- Spiritual and body cultivators consume qi; their presence/activity may reduce qi available in a location.
-- Spiritual herbs require qi availability to mature and benefit relevant cultivators.
-- Higher-grade artifacts and stronger spiritual beasts can support multiple jobs.
-- Exact qi accounting, population scope, formulas, and causal rules are not finalized.
+Cover:
 
-Do not silently fill gaps in this concept. Record ambiguities as open questions and show how different answers would affect the architecture.
+1. **Job definitions:** How the eight jobs and their specialty metadata should be represented and extended.
+2. **Per-job progression:** How stored job levels, progression sources, milestone unlocks, and incremental benefits should be represented.
+3. **Active job:** How the equipped/active job is represented and how inactive job benefits are suppressed.
+4. **Realm-based capacity:** Model the distinction between cultivation realm, capacity, stored job progression, and effective job level. The exact capacity-accounting rule is unresolved; compare viable models and do not silently choose one.
+5. **Switching:** Model item-gated job switching, validation, capacity release/reallocation, and state transitions without inventing item details or a final formula.
+6. **Specialty affinity:** Ensure Martial Artists benefit from all eligible manuals, Artificers from all eligible artifacts/equipment, and Alchemists from all eligible pills/medicines/consumables, independent of who created them. Keep bonus formulas configurable or otherwise easy to revise.
+7. **Progression-source integration:** Explain how production events, training, and possible job quests could report progress to job progression without coupling the job system tightly to crafting, combat, or quest implementations.
+8. **Other jobs:** Identify integration needs for Herbalist herb cultivation, Beast Tamer breeding/training and the resonance attribute, and Formation Specialist formation creation and timed tile-radius battlefield effects. Do not invent their progression formulas.
+9. **Persistence:** Identify what must be saved, what can be derived, and how future rule changes could affect existing saves.
+10. **Testing:** Propose unit, integration, switching-boundary, capacity-boundary, affinity, save/load, and progression tests.
+11. **Dependencies and interfaces:** Identify the minimum contracts needed with character data/attributes, cultivation realms, items/inventory, production, combat, quests, beasts, formations, and world resources.
 
-## First assignment: architecture discovery and proposal
+Keep the design proportional to the known project scope. Prefer clear modular boundaries over speculative frameworks or premature generalization.
 
-### Phase A — Repository and requirements audit
+### Phase C — Alternatives and owner decisions
 
-1. Inspect the repository's current files and commit history relevant to project direction.
-2. Read the root instructions and current documentation.
-3. Identify which statements are confirmed, provisional, contradictory, stale, or absent.
-4. Do not import old project files, copy old phase specifications, or treat old documents as requirements without explicit owner approval.
-5. Do not infer an engine, language, platform, multiplayer model, or target architecture unless it is established in the repository or explicitly confirmed by the owner.
+For each significant recommendation:
+- State the recommendation and why it fits the requirements.
+- Provide at least one viable alternative.
+- Explain trade-offs, risks, and dependencies.
+- Identify which unresolved gameplay decision could change it.
 
-Deliver a short audit with:
-- Sources inspected
-- Reliable requirements found
-- Missing or ambiguous requirements
-- Stale or potentially misleading documentation
-- Assumptions you deliberately avoided
-
-### Phase B — Propose the high-level architecture
-
-Produce a technology-neutral first proposal unless the repository establishes a specific engine or stack.
-
-Cover only what can be justified by current requirements:
-
-1. **System boundaries:** Identify major gameplay and technical systems, their responsibilities, and what they should not own.
-2. **Domain model:** Propose conceptual entities and relationships for character, realm, job progression, active job, job capacity, attributes, manuals, pills, artifacts, spiritual beasts, locations, qi, and spiritual herbs where relevant.
-3. **Progression model:** Explain how persistent per-job progression, active/inactive job effects, realm-based capacity, effective job level, milestone unlocks, and special-item switching could be represented. Explicitly identify unresolved capacity-accounting rules.
-4. **Resource simulation:** Describe possible boundaries for location qi, cultivation consumption, and herb maturation. Do not invent formulas; compare plausible models and list the decisions needed.
-5. **Combat integration:** Explain how job specialization might expose abilities/passives to a Pokémon-inspired battle system without coupling combat code directly to farming, inventory, or realm progression.
-6. **World and life-simulation integration:** Identify likely boundaries for farming, gathering, relationships, shops, quests, time progression, and location simulation. Do not design every subsystem in detail yet.
-7. **Persistence and save data:** Identify state that must persist, derived values that should be recalculated, versioning concerns, and risks when job rules or progression tables change.
-8. **Data/configuration strategy:** Recommend what should be data-driven versus code-driven, with reasons.
-9. **Testing strategy:** Identify unit, integration, simulation, save/load, and balancing tests that would catch important regressions.
-10. **Dependency map:** Show which systems depend on which other systems and propose a sensible implementation order.
-
-### Phase C — Architecture decisions and alternatives
-
-For each significant architectural recommendation:
-- State the recommendation.
-- Explain why it fits the known requirements.
-- Give at least one viable alternative.
-- Explain trade-offs and risks.
-- Identify what owner decision or missing requirement could change the recommendation.
-
-Keep the architecture proportional to a single-player RPG unless multiplayer or other scope is explicitly confirmed. Avoid speculative microservices, networking layers, plugin frameworks, generalized simulation engines, or premature abstraction.
+Prioritize the open questions in the initial specification. Recommend which ones require a Game Designer and which are technical modeling questions. Do not block the proposal on every answer: show provisional designs with explicit decision points.
 
 ## Required deliverables
 
-Submit these as a focused proposal, not as implementation:
+1. `docs/JOB_SYSTEM_ARCHITECTURE_PROPOSAL.md`
+   - Architecture overview and system boundaries
+   - Conceptual domain model and relationships
+   - Progression and capacity modeling alternatives
+   - Active/inactive job and switching flow
+   - Specialty-affinity representation
+   - Integration contracts and dependencies
+   - Persistence/save implications
+   - Testing strategy
+   - Alternatives, risks, and owner decisions
 
-1. `docs/ARCHITECTURE_PROPOSAL.md`
-   - Architecture overview
-   - System boundaries and responsibilities
-   - Conceptual domain model
-   - Data flow / interaction descriptions
-   - Persistence and save strategy
-   - Testing approach
-   - Dependencies and implementation sequence
-   - Alternatives and trade-offs
-
-2. `ai-handoffs/reports/systems-architecture-audit.md`
-   - Repository audit
+2. `ai-handoffs/reports/job-system-architecture-audit.md`
    - Sources inspected
-   - Confirmed facts vs assumptions
+   - Confirmed requirements vs proposals/assumptions
    - Gaps, contradictions, and risks
-   - Open questions for the owner
+   - Open questions and owner decisions needed
 
-3. Optional diagrams may be included in Markdown using Mermaid if they clarify boundaries or flows. Keep diagrams readable and explain them in prose.
+3. Optional Mermaid diagrams if they materially clarify the design.
+
+Submit on a focused branch and open a pull request. Include a concise completion report. Do not merge the pull request.
 
 ## Explicit exclusions
 
-- Do not write gameplay code or create engine-specific scaffolding.
-- Do not implement the job system, qi simulation, combat, farming, inventory, or save system.
-- Do not decide unapproved gameplay rules, formulas, realm capacities, job-level curves, milestone thresholds, or switching-item behavior.
-- Do not import or rewrite old RToC / Phase 1 / Phase 2 specifications.
-- Do not change project direction, art direction, or scope.
-- Do not create a large set of detailed subsystem specifications before the high-level architecture is reviewed.
+- No gameplay code, engine scaffolding, or implementation.
+- No complete world, character-generation, combat, crafting, inventory, economy, or quest architecture.
+- No final job balance values, progression curves, capacity formulas, quest content, or switching-item rules.
+- No importing or rewriting old RToC / Phase 1 / Phase 2 specifications.
+- No unapproved changes to the job roster, job identities, or specialty-affinity rule.
+- No broad architecture proposal for the entire game during this assignment.
 
 ## Acceptance criteria
 
 The assignment is complete when:
+- The audit distinguishes repository evidence from assumptions.
+- The proposal models all eight jobs without inventing unapproved mechanics.
+- Stored progression, active job, realm capacity, and effective level are treated as distinct concepts.
+- Specialty affinity applies to all eligible creations in the confirmed categories, not only self-created items.
+- Capacity-accounting alternatives and consequences are explicit.
+- Interfaces with adjacent systems are described without expanding into their full designs.
+- Persistence, edge cases, and tests are addressed.
+- Owner decisions and Game Designer follow-ups are clearly prioritized.
+- No implementation or unapproved gameplay changes are included.
 
-- The audit clearly distinguishes repository evidence from assumptions.
-- The proposal covers the required architecture areas without pretending unresolved rules are settled.
-- Core systems have clear responsibilities and boundaries.
-- The job/capacity concept is represented without conflating stored progression, active job, effective level, and realm capacity.
-- Important alternatives, dependencies, risks, and owner decisions are explicit.
-- No implementation code or unapproved gameplay changes are included.
-- The work is submitted on a focused branch with a pull request and a concise completion report.
-
-## Questions to raise, not answer by assumption
-
-At minimum, identify the architectural impact of these unresolved questions:
-
-- Is the game strictly single-player?
-- Which engine and target platforms are confirmed?
-- Is job capacity a single shared budget assigned among all job records, or is capacity applied only to the equipped job while each job stores its own progression?
-- What exactly is released when switching jobs: currently allocated capacity, the previous job's effective level, or another quantity?
-- Are job milestone unlocks retained permanently when a job becomes inactive, and are they usable only while that job is equipped?
-- Can job levels be trained while that job is inactive?
-- What is the exact scope of qi consumption: player only, NPCs too, or all cultivators in a location?
-- Does qi generation describe a rate, a finite stored pool, or both?
-- How does time advance, and which systems simulate while the player is away or idle?
-- How are battles initiated, resolved, and connected to the world simulation?
-
-Do not block the entire proposal on every answer. Present a provisional architecture with clearly marked decision points where possible.
