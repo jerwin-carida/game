@@ -1,0 +1,570 @@
+From 8084fe5f986011eeccd57e58a4f1dba711c6977a Mon Sep 17 00:00:00 2001
+From: "Systems Architect (AI)" <architect@local>
+Date: Fri, 18 Dec 2026 15:14:56 +0000
+Subject: [PATCH 1/2] docs: restore job-system proposal and audit as revision
+ baseline
+
+---
+ .../reports/job-system-architecture-audit.md  | 111 +++++
+ docs/JOB_SYSTEM_ARCHITECTURE_PROPOSAL.md      | 431 ++++++++++++++++++
+ 2 files changed, 542 insertions(+)
+ create mode 100644 ai-handoffs/reports/job-system-architecture-audit.md
+ create mode 100644 docs/JOB_SYSTEM_ARCHITECTURE_PROPOSAL.md
+
+diff --git a/ai-handoffs/reports/job-system-architecture-audit.md b/ai-handoffs/reports/job-system-architecture-audit.md
+new file mode 100644
+index 0000000..6453947
+--- /dev/null
++++ b/ai-handoffs/reports/job-system-architecture-audit.md
+@@ -0,0 +1,111 @@
++# Job System Architecture Audit
++
++**Task:** Job-system architecture discovery (Phase A audit, Phase B/C inputs)
++**Branch:** `docs/job-system-architecture-discovery`
++**Role:** Systems Architect
++**Status:** Analysis only. No gameplay or engine code was created. Owner decisions are pending.
++
++## 1. Sources inspected
++
++Repository state read from `main` (HEAD `b90d234`). The `docs/ai-roles-and-architect-handoff` branch has the same tree as `main`, so no separate approved handoff exists beyond what `main` contains.
++
++| Path | Used for |
++|---|---|
++| `AGENTS.md` | Authority model, labeling rules, git workflow, report format |
++| `README.md` | Entry point, working rules, documentation ownership |
++| `ai-handoffs/ROLE_CATALOG.md` | Architect responsibilities and decision boundaries |
++| `ai-handoffs/ROLE_SYSTEMS_ARCHITECT.md` | Assignment scope, deliverables, exclusions, acceptance criteria |
++| `ai-handoffs/README.md`, `tasks/README.md` | Handoff and task workflow conventions |
++| `docs/JOB_SYSTEM_INITIAL_SPEC.md` | Gameplay source for this assignment |
++| `docs/PROJECT_STATUS.md` | Phase status and blockers |
++| `docs/ARCHITECTURE.md` | Confirmed and unconfirmed architectural constraints |
++| `docs/decisions/README.md`, `docs/phases/README.md` | Decision record and phase-spec rules |
++
++Not present in the repository: `docs/PROJECT_OVERVIEW.md` and `docs/ART_DIRECTION.md` are listed in the tree but were not reviewed for this audit. The phase specification files (`phase-01`, `phase-02`, `phase-03`) are not imported yet (`PROJECT_STATUS.md`). `src/`, `tests/`, and `assets/` contain only `.gitkeep` files.
++
++## 2. Confirmed requirements (owner-approved direction in JOB_SYSTEM_INITIAL_SPEC)
++
++- Eight jobs: Martial Artist, Body Cultivator, Spiritual Cultivator, Herbalist, Artificer, Alchemist, Beast Tamer, Formation Specialist (§2).
++- Specialty affinity: Martial Artist benefits from manuals, Artificer from artifacts and equipment, Alchemist from pills, medicines, and consumables. The benefit applies to creations regardless of creator (§3).
++- Job progression and cultivation realm progression are distinct. Characters share one realm progression (§4).
++- Progression is stored per job. Developing one job does not erase another (§4).
++- Only the equipped job is active. Switching away makes its level-based benefits inactive (§4).
++- Switching requires a special item. Free switching is not intended (§4).
++- Switching away frees capacity equal to the previous job's level. The new job resumes its stored level, or starts at 0 if never developed (§4).
++- If stored level exceeds realm capacity, only the supported portion provides benefits; the excess remains stored and inactive (§4).
++- Job levels give incremental effectiveness and milestone-based unlocks (§4).
++- Beast resonance is a character attribute, not only a job perk (§2).
++- Formation effects are semi-permanent, placed over a tile radius, and expire over time (§2).
++
++## 3. Proposals, assumptions, and open questions (not confirmed)
++
++**Proposals (need owner or designer confirmation):**
++- Spiritual Cultivator and Body Cultivator job quests (hybrid of milestone, repeatable, and situational quests) (§5). Labeled "proposal" in the spec.
++- The job-system creation-affinity pattern is a recommendation of this document, not an approved rule.
++
++**Assumptions this audit deliberately did not make:**
++- Engine, language, platform, multiplayer model, and save format. `ARCHITECTURE.md` lists all of these as unconfirmed.
++- Exact capacity formula, affinity magnitudes, switching item, and progression curves.
++- That Herbalist, Beast Tamer, or Formation Specialist receive the creation-affinity mechanic. The spec says this requires a design proposal and owner approval (§3).
++- That the Phase 1 character attribute model is final. Phase 1 is not imported.
++
++**Out of scope and not used:** Old RToC / Phase 1 / Phase 2 material was not used as authority. `PROJECT_STATUS.md` mentions Phase 1 and Phase 2 specs that still need import. This audit does not depend on them except where noted in section 5.
++
++## 4. Gaps and contradictions
++
++**G1. Capacity model is internally inconsistent (highest priority).**
++- §4 gives an example where capacity is split across three jobs at the same time: Martial Artist 10, Spiritual Cultivator 5, Body Cultivator 5, total 20.
++- The same section says only one job is equipped and switching away releases capacity equal to the previous job's level.
++- These can only both hold if inactive jobs still hold allocated capacity, which conflicts with "inactive job benefits are suppressed," or if the example is illustrative and not a real allocation. The spec says the example is illustrative only.
++- Effect: the data model cannot be finalized until the owner chooses a capacity accounting model (see Phase B item 4 of the proposal).
++
++**G2. Effective level when stored exceeds capacity is undefined.** The spec says "only the portion supported by capacity provides benefits" but does not say whether incremental effects scale to the cap, whether milestones above the cap are suppressed or deferred, or how the cap interacts with "portion." (Open Question 3.)
++
++**G3. Affinity timing and scope are undefined.** The spec says affinity should not be assumed to apply only while crafting, and that inactive job benefits are suppressed. It does not say whether affinity is an active-job benefit. It also does not say whether it applies on possession, equip, use, or consumption. (Open Question 11.)
++
++**G4. Affinity categories are not defined.** "Artifacts and equipment" and "pills, medicines, and consumables" are category labels, not an item taxonomy. Whether equipment is a subset of artifacts, and which consumables qualify, is unresolved.
++
++**G5. Switching item is undefined.** Its name, acquisition, consumption, cost, and restrictions are open (Open Question 6). Architecture only needs a generic "consumable switch token" contract.
++
++**G6. Progress storage is unspecified.** The spec describes stored job levels and qualifying creations, but not the progress counter that would fill a level. Whether levels are XP-based, count-based, or quality-weighted is open (Open Questions 7 and 8). This affects what must be persisted.
++
++**G7. Inactive job progression and inactive milestones are undefined.** Open Questions 4 and 5.
++
++**G8. Herbalist, Beast Tamer, and Formation Specialist progression is undefined** (Open Question 10). Herbalist's qi consumption benefit depends on the qi ecosystem, which is not specified.
++
++**G9. Realm table is not defined.** The spec mentions "Qi Condensation" and an illustrative capacity of 20. No realm list or capacity table exists in the repository.
++
++**G10. Character attribute model is not available.** Beast resonance is described as an attribute, but where attributes are defined is not confirmed. `PROJECT_STATUS.md` says Phase 1 is not imported. Phase 1 summary items (Talent, spiritual roots, Physique, Tribe, Earth bloodline, six attributes) are noted in `PROJECT_STATUS.md` but not verified against a specification.
++
++**G11. Engine and language are unconfirmed.** This blocks source scaffolding, not architecture. The proposal is written to be engine-agnostic. (`PROJECT_STATUS.md` blocker 1.)
++
++**G12. Stale documentation risk.** `README.md` and `PROJECT_STATUS.md` refer to phase specifications that have not been imported. Per `AGENTS.md` §2, they are not authoritative for the job system. No conflicts with the job spec were found in those files.
++
++**G13. Repository-process note.** `ROLE_SYSTEMS_ARCHITECT.md` asks for the proposal at `docs/JOB_SYSTEM_ARCHITECTURE_PROPOSAL.md`. `AGENTS.md` §8 says unapproved recommendations belong under `ai-handoffs/proposals/`. This task follows the brief's explicit path, since it is a named deliverable. The project manager should confirm this placement.
++
++## 5. Dependencies and risks
++
++- **Risk:** Building persistence before the capacity model is decided could force a save migration. Mitigation: store raw inputs only, as described in the proposal.
++- **Risk:** Hard-coding affinity to crafted items would break the confirmed "regardless of creator" rule. Mitigation: affinity reads category tags only.
++- **Risk:** Coupling job progression to crafting or combat code would make the three creation jobs hard to change independently. Mitigation: progress events through a sink.
++- **Dependency:** Item taxonomy and inventory contracts (for G4 and G5).
++- **Dependency:** Realm table from the cultivation system (G9).
++- **Dependency:** Phase 1 attribute model (G10) for beast resonance.
++
++## 6. Open questions and owner decisions
++
++See the proposal, section 10, for the prioritized list and designer/technical split.
++
++## 7. Completion report (AGENTS.md §7)
++
++- **Task and branch:** Job-system architecture discovery, `docs/job-system-architecture-discovery`.
++- **Summary:** Audited the job spec and governing docs. Wrote a proposal with capacity alternatives and an owner decision list. No implementation.
++- **Files added:** `docs/JOB_SYSTEM_ARCHITECTURE_PROPOSAL.md`, `ai-handoffs/reports/job-system-architecture-audit.md`.
++- **Files changed or removed:** None.
++- **Requirements addressed:** Brief Phase A (audit) and Phase B/C (proposal and alternatives). Deliverables 1 and 2 of the brief.
++- **Evidence and verification:** Repository files were read directly with `git clone` and `cat` from `main`. No tests were run because no code exists. No claims are made about engine behavior.
++- **Decisions or assumptions made:** None approved. Provisional designs are labeled.
++- **Deviations from the brief:** Proposal placed under `docs/` as the brief specifies (see G13). Mermaid diagram included in the proposal.
++- **Risks and unresolved questions:** Section 4 gaps G1 through G13.
++- **Decisions needed from the project owner:** Proposal section 10, items O1 through O4 first.
++- **Pull request:** Not opened. Repository write access is not available to this assistant. The owner or project manager will push the branch and open the PR. Do not merge without owner authorization.
+diff --git a/docs/JOB_SYSTEM_ARCHITECTURE_PROPOSAL.md b/docs/JOB_SYSTEM_ARCHITECTURE_PROPOSAL.md
+new file mode 100644
+index 0000000..20aaf11
+--- /dev/null
++++ b/docs/JOB_SYSTEM_ARCHITECTURE_PROPOSAL.md
+@@ -0,0 +1,431 @@
++# Job System Architecture Proposal
++
++**Status:** Proposal only. Not approved. Engine-agnostic. No code.
++**Source:** `docs/JOB_SYSTEM_INITIAL_SPEC.md` (owner-approved direction). Audit: `ai-handoffs/reports/job-system-architecture-audit.md`.
++**Labels used:** **Confirmed** (from the approved spec), **Proposal** (this document), **Assumption**, **Open Question**, **Out of Scope**.
++
++---
++
++## 1. Architecture overview and boundaries
++
++**Confirmed:** Job progression is stored per job. Only one job is equipped. Switching requires an item. Capacity comes from the shared cultivation realm.
++
++**Proposal:** The job system is a self-contained module with one job it owns: deciding which job each character is developing, how far, and which job benefits are active. It does not own realm progression, items, crafting, combat, quests, beasts, formations, or world resources. It exposes three things:
++
++1. **Read model:** effective job state and benefits for other systems to query.
++2. **Command interface:** a switch request (validated and atomic).
++3. **Event sink:** progress events from producing and playing systems.
++
++```mermaid
++flowchart LR
++    Prod[Production / Crafting] -->|ProgressEvent| Sink
++    Quest[Quests] -->|ProgressEvent| Sink
++    Train[Training / Combat] -->|ProgressEvent| Sink
++    Sink --> JobSys[Job System]
++    Realm[Cultivation Realm] -->|capacity lookup| JobSys
++    Inv[Inventory] -->|switch token consume| JobSys
++    JobSys -->|effective benefits| Combat
++    JobSys -->|affinity category query| Items[Item / Use System]
++    JobSys -->|modifiers| Herb[Herbalist qi, Beasts, Formations]
++```
++
++Writes to job state happen only inside the job system. Other systems read through the read model or send events. This keeps the three creation jobs independent of crafting code.
++
++---
++
++## 2. Conceptual domain model
++
++### 2.1 Entities and ownership
++
++| Entity | Owner | Stored or derived | Contents |
++|---|---|---|---|
++| `JobDefinition` | Job system (static data) | Static | Stable id, display name, category (creation / cultivation / support / tactical), affinity rule refs, progression rule refs, perk table refs |
++| `AffinityRule` | Job system (static data) | Static | jobId, creation category tag, bonus table reference (configurable) |
++| `CharacterJobRecord` | Job system | **Stored** per (character, job) | `storedLevel`, progress counter (if needed, see Open Q7/8), `unlockedMilestoneIds` |
++| `ActiveJobState` | Job system | **Stored** per character | `equippedJobId` (nullable before first assignment) |
++| `RealmCapacity` | Cultivation system | Static table + character realm id (external) | Capacity value per realm (capacity policy input) |
++| `CapacityPolicy` | Job system | Logic, not data | Pure function: inputs to effective levels and capacity used (see §4) |
++| `EffectiveJobState` | Job system | **Derived**, never persisted | Per-job effective level, capacity used, active milestones, active perks, affinity totals |
++| `ProgressEvent` | Emitting system | Transient | eventId, characterId, source, category tags, quantity, quality tier, optional job hint |
++| `SwitchRequest` | Job system | Transient | characterId, targetJobId, switch token instance id |
++
++### 2.2 Relationships
++
++- A character has one `ActiveJobState` and up to eight `CharacterJobRecord`s (one per job, created lazily).
++- A job has zero or more `AffinityRule`s.
++- A character's realm (external) and its records determine `EffectiveJobState` through `CapacityPolicy`.
++- Affinity applies to items through their category tags, not their creator (see §6).
++
++### 2.3 Concept separation (required by brief)
++
++Four concepts must stay distinct in code and in saves:
++
++- **Realm:** the cultivation system's state. It provides a capacity value. The job system only reads it.
++- **Capacity:** a number from the realm, possibly divided by a policy.
++- **Stored job progression:** `storedLevel` per job. Never clamped on write. This is the source of truth.
++- **Effective job level:** derived from stored level, capacity policy, and active status. Recomputed, never saved.
++
++Clamping stored level to capacity on write would destroy the retained excess that the spec requires. Effective level must be a read-time computation.
++
++---
++
++## 3. Per-job progression and active job
++
++### 3.1 Stored progression
++
++**Proposal:** Store `storedLevel` as an integer and, if progress needs it, a `progressPoints` value. Milestone unlocks are stored as IDs. Store raw values only. Do not store derived benefits.
++
++**Rationale:** Raw storage lets balance and formula changes apply on load without a save migration. Derived values such as effective level, perks, and affinity totals are recalculated from raw inputs every time.
++
++### 3.2 Incremental and milestone benefits
++
++**Confirmed:** Levels give incremental effectiveness and milestone unlocks.
++
++**Proposal:** Two configuration tables per job:
++- `incrementalCurve`: effectiveness as a function of effective level (formula reference, not hard-coded).
++- `milestoneTable`: level threshold → milestone id → perk.
++
++Both are data inputs. Their formulas are Open Q12/13 and are not defined here.
++
++### 3.3 Active job and suppression
++
++**Confirmed:** Only the equipped job provides level-based benefits. Inactive job benefits are suppressed.
++
++**Proposal:** The read model returns benefits only for `equippedJobId`. Every query that asks for job benefits checks `equippedJobId` first. Inactive records are not visible to combat or item systems. Suppression lives in one place, the read model, so no system can bypass it.
++
++**Open Q4/5:** Whether inactive milestones stay "unlocked but inactive" or are only available while active, and whether inactive jobs gain progression. The architecture supports both. It needs a single bit per milestone ("unlocked") and a rule for when progress events are accepted (see §7).
++
++---
++
++## 4. Realm-based capacity: alternatives
++
++The spec does not define accounting. The following four models are candidates. The architecture treats the choice as a pluggable `CapacityPolicy`.
++
++### Model A: Active-job cap
++
++Effective level of the equipped job = `min(storedLevel, realmCapacity)`. No cross-job allocation.
++
++- **Fits:** Confirmed active-only rule; excess retained and inactive; switching needs no special release logic.
++- **Does not fit:** The 10 / 5 / 5 example. There is no distribution.
++- **Data impact:** None beyond the fields in §2.1.
++- **Switching:** Trivial. Capacity is recomputed for the new job.
++- **Risk:** The "switch frees capacity" statement becomes a no-op. That may be fine, but the owner should confirm it.
++
++### Model B: Shared pool with allocation
++
++The realm provides a total pool (e.g., 20). The character allocates pool points across jobs. Allocated points define each job's cap. Only the equipped job gives benefits.
++
++- **Fits:** The 10 / 5 / 5 example and the phrase "distributed across multiple jobs."
++- **Does not fit cleanly:** If allocations are fixed per job, equipping a job does not change the pool. If allocation is by stored level, the model needs an allocation record and a rule for what happens when a job's stored level exceeds its allocation.
++- **Data impact:** Adds `allocatedCapacity` per job record (a stored input, not a derived value).
++- **Switching:** Equipping one job does not free another job's allocation, which conflicts with "switching away frees capacity corresponding to the previous job's level."
++
++### Model C: Per-job realm caps
++
++Each job has a fixed cap in the realm table (e.g., Martial Artist 10 / Spiritual 5 / Body 5 in Qi Condensation). Effective level = `min(storedLevel, jobCap(realm, job))`.
++
++- **Fits:** The example, active-only benefits, excess retained.
++- **Does not fit:** "Switching releases capacity" and "shared" capacity. Caps do not compete.
++- **Data impact:** Requires a realm × job cap table owned by the cultivation system.
++- **Risk:** Makes the Martial Artist permanently stronger in Qi Condensation, which may or may not be intended. That is a design question.
++
++### Model D: Equipped-level pool
++
++The realm gives a pool. Only the equipped job consumes pool points, equal to its effective level. Switching releases the previous job's consumption and the new job consumes from the same pool.
++
++- **Fits:** "Switching away frees capacity equal to the previous job's level." It also keeps the pool meaningful if other systems consume it later (for example, beast or formation capacity), but nothing in the spec says they do.
++- **Does not fit:** The 10 / 5 / 5 example.
++- **Result:** Numerically identical to Model A for the job system alone, unless other consumers exist.
++
++### Comparison
++
++| Criterion | A | B | C | D |
++|---|---|---|---|---|
++| Matches 10/5/5 example | No | Yes | Yes | No |
++| Matches "switching frees capacity" | Trivially | No | No | Yes |
++| Matches "only equipped job active" | Yes | Yes | Yes | Yes |
++| Needs new stored allocation data | No | Yes | No | No |
++| Needs realm × job table | No | No | Yes | No |
++| Extra consumers of capacity | No | Possible | No | Possible |
++
++**Recommendation (provisional):** Implement the `CapacityPolicy` interface with Model A as the default placeholder, because it is the smallest model consistent with the confirmed active-only and switching rules. It is not final. **Do not finalize until the owner answers O1.**
++
++**Why not choose B or C now:** Both depend on design decisions about allocation or per-job caps that the spec explicitly leaves open.
++
++---
++
++## 5. Active job and switching flow
++
++### 5.1 Command
++
++`RequestSwitch(characterId, targetJobId, switchTokenInstanceId)`
++
++### 5.2 Validation (in order)
++
++1. Character exists and has a realm id (external).
++2. `targetJobId` exists in `JobDefinition`s.
++3. `targetJobId` is not already equipped (no-op or error; decide).
++4. Switch token instance exists in the character's inventory and matches the token definition. Token definition is a placeholder (O3).
++5. No switch in progress for this character (idempotency guard).
++
++### 5.3 Transaction (atomic)
++
++1. Consume exactly one switch token (inventory contract).
++2. Set `equippedJobId = targetJobId`.
++3. Emit `JobSwitched(characterId, from, to)`.
++4. Recompute `EffectiveJobState` on next read (not stored).
++
++If step 1 fails, nothing else happens. If step 2 fails after consumption, the transaction must roll back the consumption. The inventory and job system must commit as one unit, or the design must accept a documented compensation path.
++
++### 5.4 Switching states
++
++```mermaid
++stateDiagram-v2
++    [*] --> Unassigned
++    Unassigned --> Equipped: first equip (no token? O3)
++    Equipped --> Pending: RequestSwitch validated
++    Pending --> Equipped: commit (token consumed)
++    Pending --> Equipped: rollback (no change)
++    Equipped --> Equipped: same job requested (rejected)
++```
++
++**Open Q6:** Whether the first equip requires a token. The diagram marks it.
++
++### 5.5 Capacity effects of switching
++
++Under Model A and C, switching changes only which job's effective level is read. Under B and D, switching changes allocation or consumption. The switch transaction must call the active `CapacityPolicy` so that the chosen model's consequences apply.
++
++---
++
++## 6. Specialty affinity
++
++### 6.1 Confirmed rule
++
++Affinity applies to all eligible creations in the category, regardless of creator. Martial Artist → manuals. Artificer → artifacts and equipment. Alchemist → pills, medicines, and consumables.
++
++### 6.2 Representation
++
++**Proposal:** Affinity matches on **item category tags**, not on creator id or on the act of crafting.
++
++- Item definitions carry a set of category tags (for example `manual`, `artifact`, `equipment`, `pill`, `medicine`, `consumable`). These are owned by the item system.
++- `AffinityRule` maps (jobId, tag) → bonus table reference.
++- When the job system computes affinity totals for a character, it reads the tags of items the character possesses or uses (per the timing decision, O5) and applies rules for the **active** job only.
++- Creator id is never read by affinity logic. It may still exist on the item instance for other purposes.
++
++**Why:** This directly implements "regardless of who created them" and avoids a hidden coupling to crafting. A creator check would violate the confirmed rule.
++
++### 6.3 Configurable bonus formulas
++
++Bonus magnitudes and formulas are data: a table keyed by job, tag, and effective level band. No numbers are defined in this proposal.
++
++### 6.4 Taxonomy questions
++
++- Is `equipment` a subset of `artifact`, or a sibling? (O6)
++- Which items carry `consumable` (O6)?
++- Does the Herbalist, Beast Tamer, or Formation Specialist get an affinity at all? The spec says not without a proposal and owner approval (O7). This architecture leaves those three without affinity rules.
++
++### 6.5 Timing (open)
++
++When affinity applies is undefined (O5). Options:
++- **Possession:** applies while the item is in inventory.
++- **Equip:** applies while equipped.
++- **Use:** applies at the moment of use.
++
++The architecture supports all three by changing the query predicate, not the data model.
++
++---
++
++## 7. Progression-source integration
++
++### 7.1 Event sink
++
++**Proposal:** Producing and playing systems emit `ProgressEvent`s. They do not know job rules. The job system maps events to job progress using `JobProgressionRules` (static data).
++
++`ProgressEvent { eventId, characterId, sourceSystem, categoryTags[], quantity, qualityTier?, jobHint? }`
++
++- `eventId` makes delivery idempotent. Duplicate event ids are ignored.
++- Only events matching a rule count. Other events are ignored.
++- `jobHint` is optional. Rules can derive the job from the tags.
++
++### 7.2 Job quests
++
++**Proposal (not confirmed):** Job quests are defined and tracked by the quest system. The job system exposes a progression target (`AddJobProgress`) and receives completion events. The job system does not define quest content, repeatability, or generation. Those belong to the quest design (O9).
++
++### 7.3 Creation jobs
++
++Crafting emits a `ProgressEvent` on completion with category tags. Quality, failure, and repeated crafting handling are designer decisions (O8). The event shape already allows `qualityTier` and `quantity`, so the architecture does not block any answer.
++
++### 7.4 Progress when a job is inactive
++
++**Open Q5.** The sink checks `equippedJobId` only if the design says inactive jobs cannot progress. Otherwise progress accumulates normally.
++
++---
++
++## 8. Other jobs: integration needs (no formulas invented)
++
++| Job | Integration needed | Architectural stance |
++|---|---|---|
++| **Herbalist** | Read qi availability from the world/location system (read-only). Herb-cultivation events from farming. A "lower qi consumption" modifier applied to qi-consumer systems. | Job system exposes a modifier. Qi system applies it. No qi simulation in job system. |
++| **Beast Tamer** | Beast resonance is a **character attribute**, owned by character data (external). Breeding and training events. | Job system reads resonance; does not own it. Job benefits can modify it only through the character attribute interface. |
++| **Formation Specialist** | Formation creation events. Battlefield effects (tile radius, timed expiry) owned by the battle/formation system. | Job system grants a capability and optional modifiers (duration, radius). Expiry is handled by the formation system's clock. |
++
++Each job's leveling rule remains open (O10).
++
++---
++
++## 9. Persistence and save implications
++
++### 9.1 Save per character (raw)
++
++- `schemaVersion` for the job record block.
++- `equippedJobId` (nullable).
++- Per job: `jobId`, `storedLevel`, `progressPoints` (if needed), `unlockedMilestoneIds`, `allocatedCapacity` (only if Model B is chosen).
++- Pending switch id, if the save can occur mid-transaction (should be avoided by making switches atomic).
++
++### 9.2 Derived (never saved)
++
++- `effectiveLevel`, `capacityUsed`, active perks, affinity totals, incremental effectiveness.
++
++### 9.3 Rule and save compatibility
++
++- Stable string ids for jobs, milestones, tags, and rules. Never array indices.
++- Unknown `jobId` on load: keep the record, mark inactive, log a warning. Do not delete stored progress.
++- Changing `CapacityPolicy` changes derived values only. Stored raw fields are unchanged, so no migration is needed for Model A, C, or D.
++- Switching to Model B requires new stored fields. Add with defaults and a schema version bump.
++- Realm changes are read at load and recomputed. A realm change never edits stored levels.
++
++### 9.4 Migration risk
++
++Choosing Model B after shipping Model A adds `allocatedCapacity`. Default for existing saves must be decided before shipping (O1).
++
++---
++
++## 10. Testing strategy
++
++Testing is proposed now and implemented after the owner decisions. Numeric expectations are not written until the formulas exist.
++
++**Unit: capacity policy**
++- Stored below, equal to, and above capacity (effective = min for Model A/C).
++- Capacity 0 or missing realm.
++- Excess stored level remains unchanged in the record.
++
++**Unit: affinity**
++- Each confirmed category, self-created and other-created items give the same result.
++- Inactive job grants no affinity.
++- Item with multiple tags.
++- Item without any tag grants nothing.
++
++**Integration: switching**
++- Switch consumes exactly one token.
++- Same-job switch rejected.
++- Failure at each validation step leaves state unchanged.
++- Switching to a never-developed job starts at level 0.
++- Rollback when consumption succeeds but equip fails.
++- Double request is idempotent.
++
++**Boundary: switching and capacity**
++- Switch at stored = capacity, stored = capacity + 1, capacity = 0.
++- Capacity change (realm advance) with an active job above the new cap.
++
++**Progression**
++- Duplicate `eventId` ignored.
++- Non-matching events ignored.
++- Inactive progression per the O5 decision.
++- Milestone unlock at threshold, and no double unlock.
++
++**Save and load**
++- Round trip of raw fields.
++- Changing the capacity policy changes effective levels but not stored bytes.
++- Unknown job id preserved.
++- Schema version upgrade with defaults (once Model B or new fields exist).
++
++**Test seams:** Pure functions for effective level, affinity query, and switch validation. Side effects (inventory, events) behind interfaces so tests can substitute fakes.
++
++---
++
++## 11. Dependencies and interfaces (minimum contracts)
++
++| System | Job system needs | Job system provides |
++|---|---|---|
++| Character data | Character id, realm id, attribute lookup (resonance) | Job benefit modifiers via attribute interface |
++| Cultivation realm | Capacity value (or per-job cap table in Model C) | Nothing |
++| Items / inventory | Item category tags, possession query, token consume | Switch request result |
++| Production / crafting | `ProgressEvent` on completion | Progress accepted or rejected |
++| Combat | Read effective benefits for the active job | No writes |
++| Quests | Progress target, completion events | Progress target |
++| Beasts | Resonance attribute, breeding events | Modifiers for beast systems |
++| Formations | Capability and modifiers | Modifiers only |
++| World resources | Qi availability for Herbalist | Herbalist qi modifier |
++
++**Each contract is an interface, not a full design.** Adjacent systems are not specified here.
++
++---
++
++## 12. Alternatives, risks, and owner decisions
++
++### 12.1 Key alternatives
++
++- **Capacity model** (§4): A, B, C, D.
++- **Affinity matching:** tags (recommended) vs. explicit item id lists (rejected: brittle, does not scale to "all eligible creations") vs. creator-based (rejected: violates confirmed rule).
++- **Progress delivery:** event sink (recommended) vs. direct calls from crafting (rejected: tight coupling).
++
++### 12.2 Main risks
++
++1. Capacity model chosen late, forcing save changes (mitigated by raw storage).
++2. Affinity tied to crafting (mitigated by tag matching).
++3. Atomicity of switch consumption and equip (needs inventory contract).
++4. Quest system scope creep into job system (mitigated by progress target interface).
++
++### 12.3 Owner decisions, prioritized
++
++**Blocking (architecture can't be finalized without these):**
++- **O1.** Capacity accounting model: A, B, C, or D (or a new model). Spec Open Q1 and Q2.
++- **O2.** Effective level when stored exceeds capacity: does effectiveness scale to the cap, or are milestones above the cap deferred? Spec Open Q3.
++- **O3.** Switching item: name, acquisition, consumption, first-equip rule. Spec Open Q6. A generic token contract is enough to start.
++- **O4.** Can inactive jobs gain progress, and which milestones stay unlocked when inactive? Spec Open Q4 and Q5.
++
++**Needed before affinity implementation:**
++- **O5.** Affinity timing: possession, equip, or use. (Spec Open Q11.)
++- **O6.** Affinity category taxonomy (equipment vs. artifact; consumables).
++- **O7.** Whether Herbalist, Beast Tamer, or Formation Specialist get any affinity. The spec says this needs a proposal and owner approval.
++
++### 12.4 Decisions for the Game Designer
++
++These are gameplay-design questions. The architecture does not need final values.
++
++- Qualifying creation, quality, failure, repeated crafting (Open Q7, Q8).
++- Job quest structure (Open Q9).
++- Herbalist, Beast Tamer, and Formation Specialist leveling (Open Q10).
++- Perk types: passive, active, unlock, or modifier (Open Q12).
++- Interaction with attributes, realms, equipment, beasts, formations, and combat (Open Q13).
++- Exact affinity effects per job (Open Q11).
++
++### 12.5 Technical modeling questions (architect, with owner confirmation of stack)
++
++- Engine, language, and save format (see `docs/ARCHITECTURE.md`; these are not confirmed, and this design does not assume them).
++- Where formula configuration lives (data file format).
++- Event delivery mechanism (in-process or queued; depends on engine).
++- Save versioning scheme.
++
++---
++
++## 13. Out of scope
++
++- Complete world, character-generation, combat, crafting, inventory, economy, quest, farming, beast, or formation architecture.
++- Final balance values, progression curves, capacity formulas, switching item rules, or quest content.
++- Import or rewrite of RToC / Phase 1 / Phase 2 documents.
++- Any change to the job roster or specialty-affinity rule.
++
++---
++
++## 14. Acceptance check against the brief
++
++- Repository evidence is separated from assumptions (see audit report).
++- All eight jobs are modeled, with specialty and integration stance.
++- Stored progression, active job, realm capacity, and effective level are distinct (§2.3).
++- Affinity applies to all eligible creations regardless of creator (§6).
++- Capacity alternatives and consequences are explicit (§4).
++- Adjacent-system interfaces are described without full designs (§11).
++- Persistence, edge cases, and tests are covered (§9, §10).
++- Owner and designer decisions are prioritized (§12.3–12.4).
++- No implementation.
+-- 
+2.43.0
+

@@ -1,0 +1,903 @@
+From fa3dfb0a912d5f73644b1f7806b07dc1bac0d532 Mon Sep 17 00:00:00 2001
+From: "Systems Architect (AI)" <architect@local>
+Date: Fri, 18 Dec 2026 16:03:17 +0000
+Subject: [PATCH 2/2] docs: revise job-system proposal per owner capacity and
+ deactivation rules
+
+---
+ .../reports/job-system-architecture-audit.md  |   4 +-
+ .../reports/job-system-proposal-revision.md   | 100 +++
+ docs/JOB_SYSTEM_ARCHITECTURE_PROPOSAL.md      | 613 +++++++++---------
+ 3 files changed, 426 insertions(+), 291 deletions(-)
+ create mode 100644 ai-handoffs/reports/job-system-proposal-revision.md
+
+diff --git a/ai-handoffs/reports/job-system-architecture-audit.md b/ai-handoffs/reports/job-system-architecture-audit.md
+index 6453947..0bfccd0 100644
+--- a/ai-handoffs/reports/job-system-architecture-audit.md
++++ b/ai-handoffs/reports/job-system-architecture-audit.md
+@@ -5,6 +5,8 @@
+ **Role:** Systems Architect
+ **Status:** Analysis only. No gameplay or engine code was created. Owner decisions are pending.
+ 
++> **Revision note (Revision 2):** The owner has since confirmed capacity, deactivation, and affinity rules in `docs/decisions/JOB_CAPACITY_MODEL.md`. Findings G1, G3 (capacity/active-job portion), and G5 are superseded by those decisions. See `ai-handoffs/reports/job-system-proposal-revision.md`. The remaining gaps still apply. This audit is kept as the historical record of the Revision 1 analysis.
++
+ ## 1. Sources inspected
+ 
+ Repository state read from `main` (HEAD `b90d234`). The `docs/ai-roles-and-architect-handoff` branch has the same tree as `main`, so no separate approved handoff exists beyond what `main` contains.
+@@ -53,7 +55,7 @@ Not present in the repository: `docs/PROJECT_OVERVIEW.md` and `docs/ART_DIRECTIO
+ 
+ ## 4. Gaps and contradictions
+ 
+-**G1. Capacity model is internally inconsistent (highest priority).**
++**G1. [SUPERSEDED by JCM] Capacity model is internally inconsistent.**
+ - §4 gives an example where capacity is split across three jobs at the same time: Martial Artist 10, Spiritual Cultivator 5, Body Cultivator 5, total 20.
+ - The same section says only one job is equipped and switching away releases capacity equal to the previous job's level.
+ - These can only both hold if inactive jobs still hold allocated capacity, which conflicts with "inactive job benefits are suppressed," or if the example is illustrative and not a real allocation. The spec says the example is illustrative only.
+diff --git a/ai-handoffs/reports/job-system-proposal-revision.md b/ai-handoffs/reports/job-system-proposal-revision.md
+new file mode 100644
+index 0000000..42f425b
+--- /dev/null
++++ b/ai-handoffs/reports/job-system-proposal-revision.md
+@@ -0,0 +1,100 @@
++# Revision Report: Job-System Architecture Proposal (Revision 2)
++
++**Assignment:** `ai-handoffs/incoming/REVISE_JOB_SYSTEM.md`
++**Branch:** `docs/revise-job-system-proposal`
++**Role:** Systems Architect
++**Status:** Submitted for project-manager and owner review. Not approved or canonical.
++
++## 1. Files changed
++
++| File | Change |
++|---|---|
++| `docs/JOB_SYSTEM_ARCHITECTURE_PROPOSAL.md` | Revised in place (Revision 2) |
++| `ai-handoffs/reports/job-system-architecture-audit.md` | Added a revision note; marked G1 superseded. No other edits. |
++| `ai-handoffs/reports/job-system-proposal-revision.md` | New (this report) |
++
++Commit history on the branch: a baseline commit restores the Revision 1 files (applied from the earlier patch), then the revision commit. The diff against the baseline shows exactly what changed.
++
++Not modified: `docs/decisions/JOB_CAPACITY_MODEL.md`, `docs/JOB_SYSTEM_INITIAL_SPEC.md`, `AGENTS.md`, any code, or any unrelated system.
++
++## 2. Summary of corrections
++
++1. Removed the single-active-job assumption and the single-active state machine (C1).
++2. Replaced the four competing capacity models (A–D) with the owner's shared-pool, sequential, stored-allocation model (C2–C4).
++3. Modeled `allocatedCapacity` as a stored field, with the reason for storing rather than recomputing (§4.4).
++4. Made accessible levels depend on each job's allocation, and perks above it unavailable (C5).
++5. Modeled the switch item as deactivation that releases allocated capacity (C6).
++6. Specified that deactivation preserves stored level, acquisition sequence, and milestones, and makes job-specific perks inaccessible (C7).
++7. Kept affinity keyed on category/type tags, never creator (C8).
++8. Replaced the Revision 1 examples with worked examples A (acquisition, 5/10/5), B (deactivation and acquisition), and C (stored level above allocation).
++9. Listed unresolved mechanics as explicit open questions with options, without choosing among them.
++
++## 3. Decisions implemented from the owner document
++
++- Multiple concurrent jobs (JCM §1).
++- Shared realm capacity, 20 for Qi Condensation (JCM §2).
++- Sequential allocation in acquisition order: `min(maxLevel, remaining)` (JCM §3).
++- No automatic reduction of earlier allocations (JCM §3, §7).
++- Perks above allocation unavailable (JCM §3).
++- Deactivation releases allocated capacity (JCM §4).
++- Deactivation preserves stored progression; job perks inaccessible while deactivated (JCM §5).
++- Affinity by item category/type tags, not creator (JCM §6).
++- Stored progression separate from active status; no single-active restriction (JCM §7).
++
++## 4. Assumptions made
++
++- **A-AFF-1:** Affinity is available only from active jobs. Derived from C7; not stated explicitly by the owner. Needs confirmation.
++- **A-AFF-2:** Affinity magnitude is limited by accessible level. Not confirmed.
++- **A-CAP-1:** The three non-creation jobs consume capacity like other jobs. Inferred from "all jobs" in JCM; needs confirmation.
++- **A-CAP-2:** Worked-example job maxima and job-to-position order are illustrative. Not owner-confirmed.
++- **Rejection of zero-allocation acquisition** is a Proposal, not an owner rule (§5.2).
++- **Load validation behavior** (flag, don't auto-correct) is a Proposal (§12.3).
++
++## 5. Unresolved questions (not decided here)
++
++- **Q-R1:** Reactivation procedure and capacity calculation (options R1, R2, R3).
++- **Q-P1:** Whether active jobs gain stored levels beyond allocation.
++- **Q-P2:** Whether deactivated jobs can gain progression.
++- **Q-C1:** Whether realm-capacity increases expand existing allocations, and how.
++- **Q-C2:** Behavior if realm capacity falls below current allocations. Not discussed by owner.
++- **Q-I1–Q-I4:** Switch item identity, cost, consumption, restrictions, and whether it is needed for reactivation or acquisition.
++- **Q-A1:** Whether acquisition requires an item or cost.
++- **Q-P3:** Milestone usability while inactive.
++- **Q-AFF1–Q-AFF4:** Affinity timing, taxonomy, eligibility of non-creation jobs, bonus values.
++- **Q-O1:** Leveling rules for Herbalist, Beast Tamer, and Formation Specialist.
++- **Not yet defined:** maximum levels for each job (needed for acquisition calculations).
++
++## 6. Contradictions and deviations discovered
++
++1. **`docs/JOB_SYSTEM_INITIAL_SPEC.md` §4 conflicts with JCM.** It still says "only the currently equipped job is active," describes "switching away," and says capacity freed equals the previous job's **level**. JCM says multiple jobs coexist and the released amount is the **allocation**. JCM governs. The spec itself was not edited: the assignment forbids changing the owner document, and the spec is an owner-approved document. **PM or owner should update it.**
++2. **Level versus allocation.** JIS §4 says release equals level; JCM §4 says release equals capacity consumed (allocation). These differ when stored level exceeds allocation. This proposal follows JCM.
++3. **JIS §8 open questions.** Questions 1–3 and 6 are partly answered by JCM. The PM should record the remaining parts.
++4. **Brief path deviation (carried from Revision 1).** The proposal lives under `docs/` as the earlier brief specified. AGENTS.md §8 says unapproved proposals belong in `ai-handoffs/proposals/`. The PM should confirm placement. The revision did not move the file, to avoid a second competing document.
++5. **Revision 1 was never on `main`.** It existed only on an unpushed local branch. This revision restores it as a baseline commit so the change is reviewable. Owner should confirm that the baseline is acceptable history.
++6. **Owner-document precedence.** `REVISE_JOB_SYSTEM.md` requires the owner document to take precedence over earlier assumptions. Followed.
++
++## 7. Verification performed
++
++- Fresh clone of `jerwin-carida/game` on this revision; read `AGENTS.md`, the incoming assignment, `JOB_CAPACITY_MODEL.md`, `JOB_SYSTEM_INITIAL_SPEC.md`, `ROLE_SYSTEMS_ARCHITECT.md`, `ROLE_CATALOG.md`, and `PROJECT_STATUS.md`.
++- Checked the revised proposal against C1–C9 in its §2 rules register.
++- Checked worked example A numerically: 5 + 10 + 5 = 20; free after = 0.
++- Checked worked example B numerically: 20 − 15 = 5 free after deactivating the 5-level job; the 10- and 5-level allocations are unchanged.
++- Corrected a worked example during self-review (§4.4). The first draft's claim was wrong for the example it used; the corrected example was checked by hand (Job 3 would silently expand from 5 to 15 under recomputation).
++- Searched the revised proposal for "single active", "equipped job", and "switch" to confirm the old single-active assumptions are removed or explicitly marked superseded.
++- No code was written and no tests were run. There is no code in the repository to test.
++
++## 8. Decisions needed from the owner
++
++Priority order:
++1. Q-R1 (reactivation). Needed before any reactivation design.
++2. Q-P1 and Q-P2 (progression above allocation; progression while deactivated).
++3. Q-C1 and Q-C2 (realm capacity changes).
++4. Q-I1–Q-I4 (switch item rules).
++5. A-AFF-1 and A-CAP-1 (quick confirmations).
++6. Q-AFF1–Q-AFF3 (affinity timing and taxonomy).
++
++Game Designer follow-ups are listed in proposal §15.2.
++
++## 9. Pull request
++
++Not opened. This assistant cannot push or open PRs from this chat. The branch `docs/revise-job-system-proposal` contains the commits. The owner or PM should push, open the PR, and review. Do not merge without owner authorization.
+diff --git a/docs/JOB_SYSTEM_ARCHITECTURE_PROPOSAL.md b/docs/JOB_SYSTEM_ARCHITECTURE_PROPOSAL.md
+index 20aaf11..7fb4ecf 100644
+--- a/docs/JOB_SYSTEM_ARCHITECTURE_PROPOSAL.md
++++ b/docs/JOB_SYSTEM_ARCHITECTURE_PROPOSAL.md
+@@ -1,431 +1,464 @@
+-# Job System Architecture Proposal
++# Job System Architecture Proposal (Revision 2)
+ 
+-**Status:** Proposal only. Not approved. Engine-agnostic. No code.
+-**Source:** `docs/JOB_SYSTEM_INITIAL_SPEC.md` (owner-approved direction). Audit: `ai-handoffs/reports/job-system-architecture-audit.md`.
+-**Labels used:** **Confirmed** (from the approved spec), **Proposal** (this document), **Assumption**, **Open Question**, **Out of Scope**.
++**Status:** Technical proposal for project-manager and owner review. **Not approved or canonical.** Engine-agnostic. No code.
++**Sources:**
++- `docs/decisions/JOB_CAPACITY_MODEL.md` (owner-confirmed; **takes precedence** over earlier assumptions)
++- `docs/JOB_SYSTEM_INITIAL_SPEC.md` (owner-approved direction; parts superseded, see §16)
++- `ai-handoffs/incoming/REVISE_JOB_SYSTEM.md` (assignment)
++- Audit: `ai-handoffs/reports/job-system-architecture-audit.md`
++
++**Labels:** **Confirmed** (owner decision or approved spec), **Proposal** (architect recommendation), **Assumption** (architect inference needing confirmation), **Open Question** (owner or designer decision required), **Out of Scope**.
+ 
+ ---
+ 
+-## 1. Architecture overview and boundaries
++## 1. Summary of this revision
+ 
+-**Confirmed:** Job progression is stored per job. Only one job is equipped. Switching requires an item. Capacity comes from the shared cultivation realm.
++The Revision 1 draft assumed one equipped job at a time and offered four competing capacity models. Owner decisions have now fixed the capacity rules. This revision:
+ 
+-**Proposal:** The job system is a self-contained module with one job it owns: deciding which job each character is developing, how far, and which job benefits are active. It does not own realm progression, items, crafting, combat, quests, beasts, formations, or world resources. It exposes three things:
++- Removes the single-active-job assumption. Multiple jobs can be active at once.
++- Replaces the capacity-policy alternatives with the confirmed model: a shared realm pool, allocated sequentially in acquisition order, with stored allocations.
++- Models the switching item as deactivation that releases the job's allocated capacity, while preserving stored progression.
++- Makes accessible levels and perks depend on each job's allocation, not on realm level alone.
++- Lists the remaining unresolved mechanics explicitly instead of resolving them.
+ 
+-1. **Read model:** effective job state and benefits for other systems to query.
+-2. **Command interface:** a switch request (validated and atomic).
+-3. **Event sink:** progress events from producing and playing systems.
++---
+ 
+-```mermaid
+-flowchart LR
+-    Prod[Production / Crafting] -->|ProgressEvent| Sink
+-    Quest[Quests] -->|ProgressEvent| Sink
+-    Train[Training / Combat] -->|ProgressEvent| Sink
+-    Sink --> JobSys[Job System]
+-    Realm[Cultivation Realm] -->|capacity lookup| JobSys
+-    Inv[Inventory] -->|switch token consume| JobSys
+-    JobSys -->|effective benefits| Combat
+-    JobSys -->|affinity category query| Items[Item / Use System]
+-    JobSys -->|modifiers| Herb[Herbalist qi, Beasts, Formations]
+-```
++## 2. Confirmed rules register
++
++Each rule is traceable to `JOB_CAPACITY_MODEL.md` (JCM) or the initial spec (JIS).
+ 
+-Writes to job state happen only inside the job system. Other systems read through the read model or send events. This keeps the three creation jobs independent of crafting code.
++| ID | Rule | Source |
++|---|---|---|
++| C1 | A cultivator may have multiple jobs at the same time. No single-active-job restriction. | JCM §1 |
++| C2 | Each realm provides a finite job-level capacity (Qi Condensation = 20). Total capacity allocated to a cultivator's jobs cannot exceed it. | JCM §2 |
++| C3 | Capacity is allocated sequentially in acquisition order. A new job receives `min(its own maximum level, remaining realm capacity)`. | JCM §3 |
++| C4 | Earlier allocations are not automatically reduced when a later job is acquired. | JCM §3, §7 |
++| C5 | Perks tied to levels above a job's allocated access limit are unavailable. | JCM §3 |
++| C6 | The special job-switching item deactivates a selected job and releases the capacity that job was consuming. | JCM §4 |
++| C7 | Deactivation preserves stored job level/progression, releases capacity, and makes the job's job-specific perks inaccessible. Deactivation does not erase progression. | JCM §5 |
++| C8 | Creation-specialist affinity is determined by item category/type tags, not creator identity. A qualifying item grants the benefit regardless of who made it. | JCM §6 |
++| C9 | Stored progression is kept separate from active status. Allocation is tracked per active job. Progression is not deleted on deactivation. Deactivated jobs do not provide perks. No single-active restriction. | JCM §7 |
++| C10 | The eight-job roster and job identities. | JIS §2 |
++| C11 | Specialty mappings: Martial Artist → manuals; Artificer → artifacts and equipment; Alchemist → pills, medicines, consumables. | JIS §3 |
++| C12 | Job progression and realm progression are distinct. | JIS §4 |
++
++**Note on C6 vs. the initial spec:** JIS §4 said switching frees capacity "corresponding to the previous job's level." JCM §4 says the released amount is the capacity the job was consuming, which is its **allocation**. Those can differ when stored level exceeds allocation. JCM governs, so this proposal uses allocation. See §16.
+ 
+ ---
+ 
+-## 2. Conceptual domain model
++## 3. Domain model
+ 
+-### 2.1 Entities and ownership
++### 3.1 Entities
+ 
+-| Entity | Owner | Stored or derived | Contents |
++| Entity | Owner | Stored / derived | Contents |
+ |---|---|---|---|
+-| `JobDefinition` | Job system (static data) | Static | Stable id, display name, category (creation / cultivation / support / tactical), affinity rule refs, progression rule refs, perk table refs |
+-| `AffinityRule` | Job system (static data) | Static | jobId, creation category tag, bonus table reference (configurable) |
+-| `CharacterJobRecord` | Job system | **Stored** per (character, job) | `storedLevel`, progress counter (if needed, see Open Q7/8), `unlockedMilestoneIds` |
+-| `ActiveJobState` | Job system | **Stored** per character | `equippedJobId` (nullable before first assignment) |
+-| `RealmCapacity` | Cultivation system | Static table + character realm id (external) | Capacity value per realm (capacity policy input) |
+-| `CapacityPolicy` | Job system | Logic, not data | Pure function: inputs to effective levels and capacity used (see §4) |
+-| `EffectiveJobState` | Job system | **Derived**, never persisted | Per-job effective level, capacity used, active milestones, active perks, affinity totals |
+-| `ProgressEvent` | Emitting system | Transient | eventId, characterId, source, category tags, quantity, quality tier, optional job hint |
+-| `SwitchRequest` | Job system | Transient | characterId, targetJobId, switch token instance id |
++| `JobDefinition` | Job system (static data) | Static | Stable id, name, category, `maxLevel` (job's own maximum), perk table refs, progression rule refs |
++| `AffinityRule` | Job system (static data) | Static | jobId, item category/type tag, bonus table reference |
++| `CharacterJobRecord` | Job system | **Stored**, one per (character, job) acquired | See §3.2 |
++| `RealmCapacity` | Cultivation system | External, read-only | Capacity value per realm (Qi Condensation = 20) |
++| `ProgressEvent` | Emitting system | Transient | eventId, characterId, source, tags, quantity, quality, optional job hint |
++| `SwitchItem` | Item system | External | Item instance consumed by deactivation (rules open, §11) |
++| `CapacityView` | Job system | **Derived** | Realm capacity, sum of active allocations, free capacity |
++| `EffectiveJobView` | Job system | **Derived**, never persisted | Accessible level, available perks, affinity totals per job |
++
++### 3.2 `CharacterJobRecord` fields (stored)
++
++| Field | Purpose | Notes |
++|---|---|---|
++| `jobId` | Which job | Stable string id |
++| `storedLevel` | Progression level, preserved always | Not clamped on write |
++| `status` | `active` or `deactivated` | Stored |
++| `allocatedCapacity` | Capacity this job currently consumes; 0 when deactivated | **Stored, not recomputed** (see §4.4) |
++| `acquisitionSeq` | Order of acquisition | Stored; needed for audit and any future reactivation rule (§5.3) |
++| `unlockedMilestoneIds` | Milestones unlocked | Stored; activation rule open (§6) |
++| `progressPoints` | Progress toward next level, if the progression method needs it | Open (Q7/Q8) |
+ 
+-### 2.2 Relationships
++### 3.3 Concept separation (required)
+ 
+-- A character has one `ActiveJobState` and up to eight `CharacterJobRecord`s (one per job, created lazily).
+-- A job has zero or more `AffinityRule`s.
+-- A character's realm (external) and its records determine `EffectiveJobState` through `CapacityPolicy`.
+-- Affinity applies to items through their category tags, not their creator (see §6).
++| Concept | What it is | Where it lives |
++|---|---|---|
++| **Realm capacity** | Total job-level capacity provided by the realm | Cultivation system (external) |
++| **Allocated capacity** | Portion of realm capacity a job consumes while active | `allocatedCapacity` on the record |
++| **Stored progression** | Level earned, always retained | `storedLevel` |
++| **Accessible level** | Levels whose perks may be used now | Derived: `min(storedLevel, allocatedCapacity)` for active jobs; 0 for deactivated |
++| **Active status** | Whether the job currently consumes capacity and provides perks | `status` |
+ 
+-### 2.3 Concept separation (required by brief)
++Stored progression, allocation, and active status must not be merged into one value. Merging them would either delete retained progression on deactivation or cause allocation to shift when stored levels change.
+ 
+-Four concepts must stay distinct in code and in saves:
++---
+ 
+-- **Realm:** the cultivation system's state. It provides a capacity value. The job system only reads it.
+-- **Capacity:** a number from the realm, possibly divided by a policy.
+-- **Stored job progression:** `storedLevel` per job. Never clamped on write. This is the source of truth.
+-- **Effective job level:** derived from stored level, capacity policy, and active status. Recomputed, never saved.
++## 4. Capacity model (confirmed)
+ 
+-Clamping stored level to capacity on write would destroy the retained excess that the spec requires. Effective level must be a read-time computation.
++### 4.1 Rules
+ 
+----
++- Free capacity: `free = realmCapacity − Σ allocatedCapacity` over active records.
++- Invariant: `Σ allocatedCapacity (active) ≤ realmCapacity` at all times.
++- Acquisition of a new job `J` at sequence `n`:
++  `allocatedCapacity(J) = min(J.maxLevel, free)`.
++- A job whose `min` result is 0 cannot be acquired with an allocation (rejection behavior: Open Q, §11).
++- Accessible levels for an active job: `1 … allocatedCapacity`, further limited by `storedLevel`.
++- Perks above the accessible level are unavailable (C5).
+ 
+-## 3. Per-job progression and active job
++### 4.2 Worked example A: acquisition with 20 capacity (JCM §3)
+ 
+-### 3.1 Stored progression
++| Order | Job | Job max | Free before | Allocated | Accessible levels | Free after |
++|---|---|---:|---:|---:|---|---:|
++| 1 | Job 1 | 5 | 20 | **5** | 1–5 | 15 |
++| 2 | Job 2 | 10 | 15 | **10** | 1–10 | 5 |
++| 3 | Job 3 | 20 | 5 | **5** | 1–5 | 0 |
+ 
+-**Proposal:** Store `storedLevel` as an integer and, if progress needs it, a `progressPoints` value. Milestone unlocks are stored as IDs. Store raw values only. Do not store derived benefits.
++Total allocated: 20. Job 3's levels 6–20 are inaccessible, and so are perks tied to them. Job 1 and Job 2 are not reduced.
+ 
+-**Rationale:** Raw storage lets balance and formula changes apply on load without a save migration. Derived values such as effective level, perks, and affinity totals are recalculated from raw inputs every time.
++JCM's table uses generic positions and does not name jobs. **Assumption A-CAP-2:** the job-name mapping and maximum levels used in §4.3 onward (Martial Artist 5, Spiritual Cultivator 10, Body Cultivator 5 as allocations) are taken from JCM §4 as illustration; the owner has not confirmed a job-to-position order or the jobs' own maximum levels.
+ 
+-### 3.2 Incremental and milestone benefits
++### 4.3 Worked example B: deactivation releases capacity (JCM §4)
+ 
+-**Confirmed:** Levels give incremental effectiveness and milestone unlocks.
++Starting state (from example A, with Martial Artist, Spiritual Cultivator, Body Cultivator):
+ 
+-**Proposal:** Two configuration tables per job:
+-- `incrementalCurve`: effectiveness as a function of effective level (formula reference, not hard-coded).
+-- `milestoneTable`: level threshold → milestone id → perk.
++| Job | Status | Allocated | Accessible |
++|---|---|---:|---|
++| Martial Artist | active | 5 | 1–5 |
++| Spiritual Cultivator | active | 10 | 1–10 |
++| Body Cultivator | active | 5 | 1–5 |
+ 
+-Both are data inputs. Their formulas are Open Q12/13 and are not defined here.
++Free: 0.
+ 
+-### 3.3 Active job and suppression
++**Deactivate Martial Artist** (switch item consumed; rules open §11):
++- Martial Artist: status `deactivated`, allocated 0, stored level kept, perks inaccessible.
++- Free capacity: 5.
++- Spiritual Cultivator and Body Cultivator keep their allocations. **No redistribution** (C4).
+ 
+-**Confirmed:** Only the equipped job provides level-based benefits. Inactive job benefits are suppressed.
++**Acquire Herbalist** (Herbalist's own maximum is not defined in the repository; the value 10 below is a hypothetical for illustration only):
++- `allocated = min(10, 5) = 5`. Herbalist receives sequence number 4.
++- Free: 0.
++- Herbalist accessible levels 1–5, hypothetical.
+ 
+-**Proposal:** The read model returns benefits only for `equippedJobId`. Every query that asks for job benefits checks `equippedJobId` first. Inactive records are not visible to combat or item systems. Suppression lives in one place, the read model, so no system can bypass it.
++### 4.4 Why allocation is stored, not recomputed (Proposal)
+ 
+-**Open Q4/5:** Whether inactive milestones stay "unlocked but inactive" or are only available while active, and whether inactive jobs gain progression. The architecture supports both. It needs a single bit per milestone ("unlocked") and a rule for when progress events are accepted (see §7).
++If allocation were recomputed from the current set of active jobs in order on every read, deactivating one job could silently change another job's allocation. Using Example A's jobs (Job 1 max 5, Job 2 max 10, Job 3 max 20):
+ 
+----
++- Deactivate Job 2 (releases 10). Free becomes 10.
++- Recomputed in order: Job 1 = 5; Job 3 = `min(20, 15)` = **15**.
++- Stored: Job 3 keeps 5, and 10 units are free.
+ 
+-## 4. Realm-based capacity: alternatives
++The recomputed result silently expands Job 3 without any acquisition or owner rule. That conflicts with C3 (a job's allocation is set when it is acquired), C4, and the no-silent-redistribution guidance (JCM §7). Storing `allocatedCapacity` keeps each allocation fixed until an explicit rule changes it. Whether freed capacity should ever flow to existing jobs is an owner question (Q-C1, Q-R1).
+ 
+-The spec does not define accounting. The following four models are candidates. The architecture treats the choice as a pluggable `CapacityPolicy`.
++### 4.5 Worked example C: stored progression above allocation (Proposal, illustrating an open question)
+ 
+-### Model A: Active-job cap
++Spiritual Cultivator: `allocatedCapacity = 10`, `storedLevel = 12`.
++- Accessible levels: 1–10. Perks for levels 11–12 are unavailable (C5).
++- Stored level 12 is preserved (C7).
++- Whether this job can gain beyond level 10 while allocated 10 is **Open Q-P1** (§11). The architecture stores the level either way.
+ 
+-Effective level of the equipped job = `min(storedLevel, realmCapacity)`. No cross-job allocation.
++---
+ 
+-- **Fits:** Confirmed active-only rule; excess retained and inactive; switching needs no special release logic.
+-- **Does not fit:** The 10 / 5 / 5 example. There is no distribution.
+-- **Data impact:** None beyond the fields in §2.1.
+-- **Switching:** Trivial. Capacity is recomputed for the new job.
+-- **Risk:** The "switch frees capacity" statement becomes a no-op. That may be fine, but the owner should confirm it.
++## 5. Deactivation and reactivation
+ 
+-### Model B: Shared pool with allocation
++### 5.1 Deactivation (confirmed behavior, Proposal implementation)
+ 
+-The realm provides a total pool (e.g., 20). The character allocates pool points across jobs. Allocated points define each job's cap. Only the equipped job gives benefits.
++Command: `DeactivateJob(characterId, jobId, switchItemInstanceId)`
+ 
+-- **Fits:** The 10 / 5 / 5 example and the phrase "distributed across multiple jobs."
+-- **Does not fit cleanly:** If allocations are fixed per job, equipping a job does not change the pool. If allocation is by stored level, the model needs an allocation record and a rule for what happens when a job's stored level exceeds its allocation.
+-- **Data impact:** Adds `allocatedCapacity` per job record (a stored input, not a derived value).
+-- **Switching:** Equipping one job does not free another job's allocation, which conflicts with "switching away frees capacity corresponding to the previous job's level."
++Validation:
++1. Character and job record exist.
++2. Record status is `active`.
++3. Switch item instance exists and is eligible (eligibility rules open, Q-I1–Q-I3).
+ 
+-### Model C: Per-job realm caps
++Transaction (atomic):
++1. Consume the switch item (inventory contract).
++2. Set `status = deactivated`.
++3. Set `allocatedCapacity = 0` (release).
++4. Leave `storedLevel`, `acquisitionSeq`, and `unlockedMilestoneIds` untouched.
++5. Emit `JobDeactivated`.
+ 
+-Each job has a fixed cap in the realm table (e.g., Martial Artist 10 / Spiritual 5 / Body 5 in Qi Condensation). Effective level = `min(storedLevel, jobCap(realm, job))`.
++No other record is modified.
+ 
+-- **Fits:** The example, active-only benefits, excess retained.
+-- **Does not fit:** "Switching releases capacity" and "shared" capacity. Caps do not compete.
+-- **Data impact:** Requires a realm × job cap table owned by the cultivation system.
+-- **Risk:** Makes the Martial Artist permanently stronger in Qi Condensation, which may or may not be intended. That is a design question.
++### 5.2 Acquisition of a new job (confirmed allocation rule)
+ 
+-### Model D: Equipped-level pool
++Command: `AcquireJob(characterId, jobId)`
+ 
+-The realm gives a pool. Only the equipped job consumes pool points, equal to its effective level. Switching releases the previous job's consumption and the new job consumes from the same pool.
++- Compute `free`. Compute `allocated = min(maxLevel, free)`. Reject if `allocated = 0` (behavior open, but reject is the safe default and is a Proposal).
++- Create or set the record: `status = active`, `allocatedCapacity = allocated`, next `acquisitionSeq`.
+ 
+-- **Fits:** "Switching away frees capacity equal to the previous job's level." It also keeps the pool meaningful if other systems consume it later (for example, beast or formation capacity), but nothing in the spec says they do.
+-- **Does not fit:** The 10 / 5 / 5 example.
+-- **Result:** Numerically identical to Model A for the job system alone, unless other consumers exist.
++**Open Q-A1:** Whether acquisition itself requires an item or other cost. Not specified.
+ 
+-### Comparison
++### 5.3 Reactivation of a previously deactivated job (unresolved)
+ 
+-| Criterion | A | B | C | D |
+-|---|---|---|---|---|
+-| Matches 10/5/5 example | No | Yes | Yes | No |
+-| Matches "switching frees capacity" | Trivially | No | No | Yes |
+-| Matches "only equipped job active" | Yes | Yes | Yes | Yes |
+-| Needs new stored allocation data | No | Yes | No | No |
+-| Needs realm × job table | No | No | Yes | No |
+-| Extra consumers of capacity | No | Possible | No | Possible |
++Reactivation is not decided. The architecture **must not** pick a rule. The following options must be decided by the owner (Open Q-R1):
+ 
+-**Recommendation (provisional):** Implement the `CapacityPolicy` interface with Model A as the default placeholder, because it is the smallest model consistent with the confirmed active-only and switching rules. It is not final. **Do not finalize until the owner answers O1.**
++| Option | Description | Consequence |
++|---|---|---|
++| R1 | Restore the job's original `allocatedCapacity` if free capacity allows; reject otherwise | Requires storing original allocation through deactivation; may leave a job unreactivatable |
++| R2 | Reallocate as a new acquisition: `min(maxLevel, free)`, with a new sequence number | Simple; may give less than before; changes acquisition order |
++| R3 | Reactivate at `min(storedLevel, free)` or similar | Couples allocation to stored level; not yet tied to any owner rule |
+ 
+-**Why not choose B or C now:** Both depend on design decisions about allocation or per-job caps that the spec explicitly leaves open.
++The data model supports R1 and R2 without schema changes if `acquisitionSeq` is reset or kept. R1 needs one extra stored field (`lastAllocatedCapacity`). R3 changes the meaning of `allocatedCapacity`. **Do not implement reactivation until the owner selects an option.**
+ 
+----
++### 5.4 State transitions
+ 
+-## 5. Active job and switching flow
++```mermaid
++stateDiagram-v2
++    [*] --> Acquired: AcquireJob (allocated = min(max, free))
++    Acquired --> Deactivated: DeactivateJob (switch item; allocated → 0)
++    Deactivated --> Reactivated: ??? (Open Q-R1)
++    Reactivated --> Deactivated: DeactivateJob
++    Acquired --> [*]: (none defined)
++```
+ 
+-### 5.1 Command
++The `Reactivated` transition is intentionally unspecified. Its target allocation is Open Q-R1.
+ 
+-`RequestSwitch(characterId, targetJobId, switchTokenInstanceId)`
++---
+ 
+-### 5.2 Validation (in order)
++## 6. Progression
+ 
+-1. Character exists and has a realm id (external).
+-2. `targetJobId` exists in `JobDefinition`s.
+-3. `targetJobId` is not already equipped (no-op or error; decide).
+-4. Switch token instance exists in the character's inventory and matches the token definition. Token definition is a placeholder (O3).
+-5. No switch in progress for this character (idempotency guard).
++### 6.1 Active jobs gaining levels (Open)
+ 
+-### 5.3 Transaction (atomic)
++**Open Q-P1:** How active jobs gain levels. JCM §8 lists activity-based progression, other methods, or both. Architecture supports any source that emits `ProgressEvent` (§9), but whether events can raise `storedLevel` above `allocatedCapacity` is undecided.
+ 
+-1. Consume exactly one switch token (inventory contract).
+-2. Set `equippedJobId = targetJobId`.
+-3. Emit `JobSwitched(characterId, from, to)`.
+-4. Recompute `EffectiveJobState` on next read (not stored).
++**Options for owner consideration (not recommended until decided):**
++- P1a: Stored level may exceed allocation. Accessible level stays capped. Progress past the cap is retained for later access.
++- P1b: Progress is capped at allocation. Progress beyond it is lost or deferred.
+ 
+-If step 1 fails, nothing else happens. If step 2 fails after consumption, the transaction must roll back the consumption. The inventory and job system must commit as one unit, or the design must accept a documented compensation path.
++The architecture handles both by changing the progress-accept rule, not the schema.
+ 
+-### 5.4 Switching states
++### 6.2 Deactivated jobs gaining progression (Open)
+ 
+-```mermaid
+-stateDiagram-v2
+-    [*] --> Unassigned
+-    Unassigned --> Equipped: first equip (no token? O3)
+-    Equipped --> Pending: RequestSwitch validated
+-    Pending --> Equipped: commit (token consumed)
+-    Pending --> Equipped: rollback (no change)
+-    Equipped --> Equipped: same job requested (rejected)
+-```
++**Open Q-P2:** Whether deactivated jobs gain progression. Architecture options:
++- Reject `ProgressEvent`s for deactivated jobs.
++- Accept and store progress, with perks still inaccessible.
++- Queue progress until reactivation.
+ 
+-**Open Q6:** Whether the first equip requires a token. The diagram marks it.
++Owner decision required. The architecture does not choose.
+ 
+-### 5.5 Capacity effects of switching
++### 6.3 Milestone unlocks (Open)
+ 
+-Under Model A and C, switching changes only which job's effective level is read. Under B and D, switching changes allocation or consumption. The switch transaction must call the active `CapacityPolicy` so that the chosen model's consequences apply.
++Milestone unlock state is stored per job (§3.2). Whether an inactive job's unlocked milestones remain usable only when active is an open question (Q-P3; JIS Open Q4 carried forward).
+ 
+ ---
+ 
+-## 6. Specialty affinity
++## 7. Realm capacity changes (Open)
+ 
+-### 6.1 Confirmed rule
++**Open Q-C1:** Whether increases in realm capacity automatically expand existing allocations, and how additional capacity is assigned.
+ 
+-Affinity applies to all eligible creations in the category, regardless of creator. Martial Artist → manuals. Artificer → artifacts and equipment. Alchemist → pills, medicines, and consumables.
++**Open Q-C2:** What happens if realm capacity ever falls below `Σ allocatedCapacity`. Not discussed by owner. This must be an explicit rule, not an accidental state.
+ 
+-### 6.2 Representation
++Architecture implications:
++- Free capacity is always derived (`realmCapacity − Σ allocated`). It is never stored, so a realm increase does not require migrating records.
++- Allocations are never automatically changed (C4). Any expansion rule must be a separate, explicit operation.
++- On load, the invariant `Σ allocated ≤ realmCapacity` should be checked. A violation should raise an error or flag, not silently fix the record. The fix depends on Q-C2.
+ 
+-**Proposal:** Affinity matches on **item category tags**, not on creator id or on the act of crafting.
++---
+ 
+-- Item definitions carry a set of category tags (for example `manual`, `artifact`, `equipment`, `pill`, `medicine`, `consumable`). These are owned by the item system.
+-- `AffinityRule` maps (jobId, tag) → bonus table reference.
+-- When the job system computes affinity totals for a character, it reads the tags of items the character possesses or uses (per the timing decision, O5) and applies rules for the **active** job only.
+-- Creator id is never read by affinity logic. It may still exist on the item instance for other purposes.
++## 8. Specialty affinity
+ 
+-**Why:** This directly implements "regardless of who created them" and avoids a hidden coupling to crafting. A creator check would violate the confirmed rule.
++### 8.1 Confirmed rules
+ 
+-### 6.3 Configurable bonus formulas
++- Affinity is determined by item category/type tags, not creator (C8).
++- Mappings (C11): Martial Artist → manuals; Artificer → artifacts and equipment; Alchemist → pills, medicines, consumables.
+ 
+-Bonus magnitudes and formulas are data: a table keyed by job, tag, and effective level band. No numbers are defined in this proposal.
++### 8.2 Representation (Proposal)
+ 
+-### 6.4 Taxonomy questions
++- Item definitions carry category/type tags owned by the item system (for example `manual`, `artifact`, `equipment`, `pill`, `medicine`, `consumable`).
++- `AffinityRule` maps (jobId, tag) → bonus table reference.
++- Affinity logic reads tags only. It never reads creator identity.
++- Creator identity may remain on item instances for other purposes.
+ 
+-- Is `equipment` a subset of `artifact`, or a sibling? (O6)
+-- Which items carry `consumable` (O6)?
+-- Does the Herbalist, Beast Tamer, or Formation Specialist get an affinity at all? The spec says not without a proposal and owner approval (O7). This architecture leaves those three without affinity rules.
++### 8.3 Affinity and job state (Assumption, needs confirmation)
+ 
+-### 6.5 Timing (open)
++**Assumption A-AFF-1:** Affinity is a job-specific benefit, so it is available only from **active** jobs and not from deactivated jobs. This follows from C7 ("job-specific perks and benefits are inaccessible while deactivated"). The owner decision does not state this for affinity explicitly. **Needs owner confirmation.**
+ 
+-When affinity applies is undefined (O5). Options:
+-- **Possession:** applies while the item is in inventory.
+-- **Equip:** applies while equipped.
+-- **Use:** applies at the moment of use.
++**Assumption A-AFF-2:** Affinity magnitude is limited by the job's accessible level, the same as perks. Not confirmed; the magnitude formula is not defined.
+ 
+-The architecture supports all three by changing the query predicate, not the data model.
++### 8.4 Open affinity questions
+ 
+----
++- **Q-AFF1:** Timing: possession, equipped, or use (JIS Open Q11).
++- **Q-AFF2:** Category taxonomy: whether equipment is a subset of artifact; which consumables qualify (JIS Open Q11).
++- **Q-AFF3:** Whether Herbalist, Beast Tamer, or Formation Specialist receive any affinity. JIS §3 says this requires a design proposal and owner approval. This proposal does not assign any.
++- **Q-AFF4:** Exact bonus values per job, tag, and level band. Designer decision.
+ 
+-## 7. Progression-source integration
++---
+ 
+-### 7.1 Event sink
++## 9. Progression-source integration (Proposal)
+ 
+-**Proposal:** Producing and playing systems emit `ProgressEvent`s. They do not know job rules. The job system maps events to job progress using `JobProgressionRules` (static data).
++- Producing and playing systems emit `ProgressEvent`s without knowing job rules.
++- The job system maps events to progress through static `JobProgressionRules`.
++- `eventId` makes delivery idempotent.
++- Non-matching events are ignored.
++- Whether a matching event is accepted depends on job status (Q-P2) and the level-cap rule (Q-P1). The sink must read both, so the rules can be changed without touching producers.
++- Job quests are owned by the quest system. The job system exposes a progression target and receives completion events. Quest content and repeatability are out of scope (JIS Open Q9).
+ 
+-`ProgressEvent { eventId, characterId, sourceSystem, categoryTags[], quantity, qualityTier?, jobHint? }`
++---
+ 
+-- `eventId` makes delivery idempotent. Duplicate event ids are ignored.
+-- Only events matching a rule count. Other events are ignored.
+-- `jobHint` is optional. Rules can derive the job from the tags.
++## 10. Other jobs: integration only
+ 
+-### 7.2 Job quests
++| Job | Integration | Stance |
++|---|---|---|
++| Herbalist | Read qi availability (read-only); herb-cultivation events; qi-consumption modifier | Job system exposes modifier; qi system applies. Leveling rule open (Q-O1). |
++| Beast Tamer | Beast resonance is a character attribute owned by character data; breeding and training events | Job system reads resonance; does not own it. Leveling rule open (Q-O1). |
++| Formation Specialist | Formation creation events; battlefield effects owned by battle/formation system | Job system grants capability and modifiers. Expiry handled elsewhere. Leveling rule open (Q-O1). |
+ 
+-**Proposal (not confirmed):** Job quests are defined and tracked by the quest system. The job system exposes a progression target (`AddJobProgress`) and receives completion events. The job system does not define quest content, repeatability, or generation. Those belong to the quest design (O9).
++The three non-creation jobs also consume capacity like any other job, because C2 and C3 apply to all jobs. That is an inference from "all jobs" in JCM, marked **Assumption A-CAP-1** for confirmation.
+ 
+-### 7.3 Creation jobs
++---
+ 
+-Crafting emits a `ProgressEvent` on completion with category tags. Quality, failure, and repeated crafting handling are designer decisions (O8). The event shape already allows `qualityTier` and `quantity`, so the architecture does not block any answer.
++## 11. Special switching item and remaining rules
+ 
+-### 7.4 Progress when a job is inactive
++### 11.1 Confirmed
+ 
+-**Open Q5.** The sink checks `equippedJobId` only if the design says inactive jobs cannot progress. Otherwise progress accumulates normally.
++- The special item deactivates a selected job and releases its allocated capacity (C6).
++- The item is not a restriction to one active job (C1).
+ 
+----
++### 11.2 Open (owner decisions)
+ 
+-## 8. Other jobs: integration needs (no formulas invented)
++- **Q-I1:** Item identity, acquisition, cost, and whether it is consumed on deactivation.
++- **Q-I2:** Whether using the item is needed for reactivation, acquisition, or both. JCM describes only deactivation.
++- **Q-I3:** Restrictions: cooldowns, per-period limits, minimum stored level, or restrictions by job.
++- **Q-I4:** Whether deactivation can be undone without an item.
+ 
+-| Job | Integration needed | Architectural stance |
+-|---|---|---|
+-| **Herbalist** | Read qi availability from the world/location system (read-only). Herb-cultivation events from farming. A "lower qi consumption" modifier applied to qi-consumer systems. | Job system exposes a modifier. Qi system applies it. No qi simulation in job system. |
+-| **Beast Tamer** | Beast resonance is a **character attribute**, owned by character data (external). Breeding and training events. | Job system reads resonance; does not own it. Job benefits can modify it only through the character attribute interface. |
+-| **Formation Specialist** | Formation creation events. Battlefield effects (tile radius, timed expiry) owned by the battle/formation system. | Job system grants a capability and optional modifiers (duration, radius). Expiry is handled by the formation system's clock. |
++### 11.3 Architecture stance
+ 
+-Each job's leveling rule remains open (O10).
++The architecture treats the item as an external token consumed in the same transaction as deactivation (§5.1). Its rules are configuration. No numbers, costs, or cooldowns are assumed.
+ 
+ ---
+ 
+-## 9. Persistence and save implications
++## 12. Persistence and save implications
+ 
+-### 9.1 Save per character (raw)
++### 12.1 Stored (raw)
+ 
+-- `schemaVersion` for the job record block.
+-- `equippedJobId` (nullable).
+-- Per job: `jobId`, `storedLevel`, `progressPoints` (if needed), `unlockedMilestoneIds`, `allocatedCapacity` (only if Model B is chosen).
+-- Pending switch id, if the save can occur mid-transaction (should be avoided by making switches atomic).
++- `schemaVersion` for the job block.
++- Per record: `jobId`, `storedLevel`, `status`, `allocatedCapacity`, `acquisitionSeq`, `unlockedMilestoneIds`, `progressPoints` (if needed).
++- Reserved fields for pending reactivation rules, added only when the owner decides (for example `lastAllocatedCapacity` under R1).
+ 
+-### 9.2 Derived (never saved)
++### 12.2 Derived (never saved)
+ 
+-- `effectiveLevel`, `capacityUsed`, active perks, affinity totals, incremental effectiveness.
++- Free capacity, accessible levels, available perks, affinity totals, capacity view.
+ 
+-### 9.3 Rule and save compatibility
++### 12.3 Load validation
+ 
+-- Stable string ids for jobs, milestones, tags, and rules. Never array indices.
+-- Unknown `jobId` on load: keep the record, mark inactive, log a warning. Do not delete stored progress.
+-- Changing `CapacityPolicy` changes derived values only. Stored raw fields are unchanged, so no migration is needed for Model A, C, or D.
+-- Switching to Model B requires new stored fields. Add with defaults and a schema version bump.
+-- Realm changes are read at load and recomputed. A realm change never edits stored levels.
++- Unknown `jobId`: keep the record, mark inactive for runtime, log. Do not delete progress.
++- `Σ allocated (active) ≤ realmCapacity`: if violated, flag for review (Q-C2). Do not auto-correct.
++- `allocatedCapacity > 0` on a deactivated record: invalid. Flag.
++- `allocatedCapacity > maxLevel` of the job: invalid. Flag.
+ 
+-### 9.4 Migration risk
++### 12.4 Compatibility
+ 
+-Choosing Model B after shipping Model A adds `allocatedCapacity`. Default for existing saves must be decided before shipping (O1).
++- Stable string ids, never array indices.
++- Changing `maxLevel`, perk tables, or affinity bonus data changes derived values only, unless `allocatedCapacity` itself must be recalculated under a future owner rule.
++- Adding reactivation fields later requires a schema version bump and defaults.
+ 
+ ---
+ 
+-## 10. Testing strategy
++## 13. Testing strategy
++
++Tests are proposed now; numeric expectations for unresolved mechanics wait for owner decisions.
+ 
+-Testing is proposed now and implemented after the owner decisions. Numeric expectations are not written until the formulas exist.
++**Capacity (confirmed)**
++- Example A reproduced exactly: allocations 5 / 10 / 5, total 20, free 0.
++- Acquisition with `free = 0` is rejected.
++- Acquisition with `free < maxLevel` gives `allocated = free`.
++- Acquisition never reduces an earlier record's `allocatedCapacity`.
+ 
+-**Unit: capacity policy**
+-- Stored below, equal to, and above capacity (effective = min for Model A/C).
+-- Capacity 0 or missing realm.
+-- Excess stored level remains unchanged in the record.
++**Deactivation (confirmed)**
++- Example B reproduced: free becomes 5; Spiritual and Body allocations unchanged.
++- `storedLevel`, `acquisitionSeq`, and milestones unchanged after deactivation.
++- Deactivated record contributes 0 to allocation sums and grants no perks.
++- Deactivation with no eligible switch item is rejected and leaves all state unchanged.
++- Atomicity: if the item is consumed but status update fails, the transaction rolls back.
+ 
+-**Unit: affinity**
+-- Each confirmed category, self-created and other-created items give the same result.
+-- Inactive job grants no affinity.
++**Accessibility (confirmed)**
++- Perks above `allocatedCapacity` unavailable.
++- Stored level above allocation retained (Example C) without perks.
++
++**Affinity (confirmed rules, Assumptions flagged)**
++- Self-made and other-made items with the same tag give identical results.
++- Deactivated job grants no affinity (A-AFF-1; test only after confirmation).
+ - Item with multiple tags.
+-- Item without any tag grants nothing.
+-
+-**Integration: switching**
+-- Switch consumes exactly one token.
+-- Same-job switch rejected.
+-- Failure at each validation step leaves state unchanged.
+-- Switching to a never-developed job starts at level 0.
+-- Rollback when consumption succeeds but equip fails.
+-- Double request is idempotent.
+-
+-**Boundary: switching and capacity**
+-- Switch at stored = capacity, stored = capacity + 1, capacity = 0.
+-- Capacity change (realm advance) with an active job above the new cap.
+-
+-**Progression**
+-- Duplicate `eventId` ignored.
+-- Non-matching events ignored.
+-- Inactive progression per the O5 decision.
+-- Milestone unlock at threshold, and no double unlock.
+-
+-**Save and load**
+-- Round trip of raw fields.
+-- Changing the capacity policy changes effective levels but not stored bytes.
++
++**Open-question tests (blocked)**
++- Reactivation under R1/R2/R3: written only after Q-R1.
++- Progress when deactivated: after Q-P2.
++- Progress above allocation: after Q-P1.
++- Realm capacity increase and decrease: after Q-C1 and Q-C2.
++
++**Save/load**
++- Round trip preserves all stored fields.
++- Invariant violation is flagged, not corrected.
+ - Unknown job id preserved.
+-- Schema version upgrade with defaults (once Model B or new fields exist).
+ 
+-**Test seams:** Pure functions for effective level, affinity query, and switch validation. Side effects (inventory, events) behind interfaces so tests can substitute fakes.
++**Test seams:** pure functions for free capacity, allocation, accessibility, and transition validation, with inventory and event side effects behind interfaces.
+ 
+ ---
+ 
+-## 11. Dependencies and interfaces (minimum contracts)
++## 14. Interfaces (minimum contracts)
+ 
+ | System | Job system needs | Job system provides |
+ |---|---|---|
+-| Character data | Character id, realm id, attribute lookup (resonance) | Job benefit modifiers via attribute interface |
+-| Cultivation realm | Capacity value (or per-job cap table in Model C) | Nothing |
+-| Items / inventory | Item category tags, possession query, token consume | Switch request result |
+-| Production / crafting | `ProgressEvent` on completion | Progress accepted or rejected |
+-| Combat | Read effective benefits for the active job | No writes |
+-| Quests | Progress target, completion events | Progress target |
+-| Beasts | Resonance attribute, breeding events | Modifiers for beast systems |
++| Character data | Character id, realm id, resonance attribute (Beast Tamer) | Job modifiers via attribute interface |
++| Cultivation realm | Realm capacity value | Nothing |
++| Items / inventory | Category/type tags; token consume for switch item | Switch result |
++| Production / crafting | `ProgressEvent` on completion | Accept or reject |
++| Combat | Read accessible perks and benefits | No writes |
++| Quests | Progress target; completion events | Progress target |
++| Beasts | Resonance; breeding events | Modifiers |
+ | Formations | Capability and modifiers | Modifiers only |
+-| World resources | Qi availability for Herbalist | Herbalist qi modifier |
+-
+-**Each contract is an interface, not a full design.** Adjacent systems are not specified here.
++| World resources | Qi availability (Herbalist) | Qi-consumption modifier |
+ 
+ ---
+ 
+-## 12. Alternatives, risks, and owner decisions
+-
+-### 12.1 Key alternatives
+-
+-- **Capacity model** (§4): A, B, C, D.
+-- **Affinity matching:** tags (recommended) vs. explicit item id lists (rejected: brittle, does not scale to "all eligible creations") vs. creator-based (rejected: violates confirmed rule).
+-- **Progress delivery:** event sink (recommended) vs. direct calls from crafting (rejected: tight coupling).
+-
+-### 12.2 Main risks
+-
+-1. Capacity model chosen late, forcing save changes (mitigated by raw storage).
+-2. Affinity tied to crafting (mitigated by tag matching).
+-3. Atomicity of switch consumption and equip (needs inventory contract).
+-4. Quest system scope creep into job system (mitigated by progress target interface).
+-
+-### 12.3 Owner decisions, prioritized
++## 15. Owner decisions and designer follow-ups
+ 
+-**Blocking (architecture can't be finalized without these):**
+-- **O1.** Capacity accounting model: A, B, C, or D (or a new model). Spec Open Q1 and Q2.
+-- **O2.** Effective level when stored exceeds capacity: does effectiveness scale to the cap, or are milestones above the cap deferred? Spec Open Q3.
+-- **O3.** Switching item: name, acquisition, consumption, first-equip rule. Spec Open Q6. A generic token contract is enough to start.
+-- **O4.** Can inactive jobs gain progress, and which milestones stay unlocked when inactive? Spec Open Q4 and Q5.
++### 15.1 Owner decisions (blocking for the named work)
+ 
+-**Needed before affinity implementation:**
+-- **O5.** Affinity timing: possession, equip, or use. (Spec Open Q11.)
+-- **O6.** Affinity category taxonomy (equipment vs. artifact; consumables).
+-- **O7.** Whether Herbalist, Beast Tamer, or Formation Specialist get any affinity. The spec says this needs a proposal and owner approval.
++| ID | Decision | Blocks |
++|---|---|---|
++| Q-R1 | Reactivation procedure and capacity calculation (R1, R2, R3, or other) | Reactivation implementation |
++| Q-P1 | Whether active jobs gain stored levels beyond allocation (P1a or P1b) | Progression implementation |
++| Q-P2 | Whether deactivated jobs gain progression | Progress sink |
++| Q-C1 | Whether realm increases expand allocations, and how new capacity is assigned | Realm integration |
++| Q-C2 | What happens if realm capacity falls below current allocations | Load validation |
++| Q-I1–Q-I4 | Switch item identity, cost, consumption, restrictions, and whether it is needed for reactivation or acquisition | Item integration |
++| Q-A1 | Whether acquisition requires an item or cost | Acquisition |
++| A-AFF-1 | Confirm affinity applies only from active jobs | Affinity implementation |
++| A-CAP-1 | Confirm non-creation jobs consume capacity like other jobs | Capacity tests |
++| A-CAP-2 | Confirm job maximum levels and acquisition order used in worked examples are illustrative only | Example values |
++| Q-AFF1–Q-AFF3 | Affinity timing, taxonomy, and eligibility of the three non-creation jobs | Affinity implementation |
++
++### 15.2 Game Designer follow-ups
++
++- Q-AFF4: affinity bonus values.
++- Q-O1: leveling rules for Herbalist, Beast Tamer, Formation Specialist.
++- Q-P3: milestone usability when inactive.
++- Perk types (passive, active, unlock, modifier) and their interaction with attributes and combat (JIS Open Q12–13).
++- Qualifying creation, quality, failure, and repeated crafting (JIS Open Q7–8).
++- Job quest structure (JIS Open Q9).
++- Whether Herbalist's maximum level and the other jobs' maximum levels are defined (needed for acquisition calculations).
++
++### 15.3 Technical follow-ups (architect, after owner confirms stack)
++
++- Engine, language, and save format (`docs/ARCHITECTURE.md` still lists these as unconfirmed).
++- Event delivery mechanism.
++- Formula and tuning data format.
+ 
+-### 12.4 Decisions for the Game Designer
++---
+ 
+-These are gameplay-design questions. The architecture does not need final values.
++## 16. Superseded content from Revision 1
+ 
+-- Qualifying creation, quality, failure, repeated crafting (Open Q7, Q8).
+-- Job quest structure (Open Q9).
+-- Herbalist, Beast Tamer, and Formation Specialist leveling (Open Q10).
+-- Perk types: passive, active, unlock, or modifier (Open Q12).
+-- Interaction with attributes, realms, equipment, beasts, formations, and combat (Open Q13).
+-- Exact affinity effects per job (Open Q11).
++The following Revision 1 content is **withdrawn**:
+ 
+-### 12.5 Technical modeling questions (architect, with owner confirmation of stack)
++- The assumption of a single equipped job, and the state machine built on it.
++- Capacity Models A, B, C, and D. The owner's model is a sequential, stored-allocation pool. It is closest to Model B but is not the same. Model A and C conflict with C1 and C2. Model D conflicts with C4 and C6.
++- Recommendation to use Model A as a placeholder. Removed.
++- Equating released capacity with the previous job's **level**. The owner's rule uses **allocation** (see §2 note).
++- Consequence that "switching changes which job's effective level is read."
+ 
+-- Engine, language, and save format (see `docs/ARCHITECTURE.md`; these are not confirmed, and this design does not assume them).
+-- Where formula configuration lives (data file format).
+-- Event delivery mechanism (in-process or queued; depends on engine).
+-- Save versioning scheme.
++**Contradictions noted for PM follow-up (not edited here, since the assignment forbids modifying the owner document, and the spec is owner-approved):**
++- `docs/JOB_SYSTEM_INITIAL_SPEC.md` §4 still states "only the currently equipped job is active," "switching away," and "frees capacity corresponding to the previous job's level." These conflict with JCM and should be updated by the project manager or owner.
++- `docs/JOB_SYSTEM_INITIAL_SPEC.md` §8 Open Q1–Q3 and Q6 are now partly answered by JCM. The PM should record which questions remain open.
+ 
+ ---
+ 
+-## 13. Out of scope
++## 17. Out of scope
+ 
+-- Complete world, character-generation, combat, crafting, inventory, economy, quest, farming, beast, or formation architecture.
+-- Final balance values, progression curves, capacity formulas, switching item rules, or quest content.
++- Complete character, world, combat, crafting, inventory, economy, quest, farming, beast, or formation architecture.
++- Final balance values, progression formulas, job maximum levels, switch item rules, cost structures.
+ - Import or rewrite of RToC / Phase 1 / Phase 2 documents.
+-- Any change to the job roster or specialty-affinity rule.
+-
+----
+-
+-## 14. Acceptance check against the brief
+-
+-- Repository evidence is separated from assumptions (see audit report).
+-- All eight jobs are modeled, with specialty and integration stance.
+-- Stored progression, active job, realm capacity, and effective level are distinct (§2.3).
+-- Affinity applies to all eligible creations regardless of creator (§6).
+-- Capacity alternatives and consequences are explicit (§4).
+-- Adjacent-system interfaces are described without full designs (§11).
+-- Persistence, edge cases, and tests are covered (§9, §10).
+-- Owner and designer decisions are prioritized (§12.3–12.4).
+-- No implementation.
++- Changes to the owner decision document.
+-- 
+2.43.0
+
