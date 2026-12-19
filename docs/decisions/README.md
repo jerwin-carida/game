@@ -1,11 +1,9 @@
-# Architecture and Project Decisions
+# Project Decisions
 
-Store durable, approved project decisions in this directory.
+Store durable, owner-approved project decisions here, or beside the system they govern when a system-specific decision directory improves discoverability.
 
-Use one file per decision, for example `0001-confirm-engine.md`.
-
-Each record should include:
-- Status: proposed, accepted, superseded, or rejected
+Each decision record should include:
+- Status and approval authority
 - Date
 - Context and problem
 - Options considered
@@ -13,4 +11,4 @@ Each record should include:
 - Consequences and trade-offs
 - Related tasks, specifications, or decisions
 
-Only mark a decision accepted after project-owner approval.
+Only mark a decision accepted after project-owner approval. Architect and specialist proposals belong under `ai-handoffs/proposals/` until approved.
