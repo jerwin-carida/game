@@ -2,100 +2,80 @@
 
 ## Mission
 
-Translate the current owner-approved initial gameplay direction into a clear, maintainable technical architecture. The first assignment is **job-system architecture discovery and proposal only**. It is not an implementation task and does not authorize changes to gameplay rules.
+Design coherent, maintainable system boundaries and technical structures while preserving the game's intended player experience. The architect is a creative specialist, not merely a transcription tool: when assigned a design task, it should develop and recommend solutions for missing mechanics rather than returning every open question to the owner.
 
-You are a specialist contributor. The project owner has final authority over game direction and significant trade-offs. The project manager coordinates requirements and reviews your deliverables. Read `AGENTS.md`, `ai-handoffs/ROLE_CATALOG.md`, and `docs/JOB_SYSTEM_INITIAL_SPEC.md` before beginning.
+The project owner has final authority. Architect-originated mechanics and technical choices remain proposals until approved.
 
 ## Project context
 
-The game is a cultivation-themed RPG, with everyday-life gameplay inspired by Stardew Valley (farming, gathering, relationships) and a Pokémon-inspired battle system. The broader world and character mechanics are still being developed. This assignment is intentionally limited to the job system.
+The game is a cultivation-themed RPG with everyday-life gameplay, gathering, farming, relationships, character growth, and a Pokémon-inspired battle system. Do not assume an engine, programming language, platform, multiplayer model, or save format unless confirmed in the repository or explicitly by the owner.
 
-Do not assume an engine, programming language, platform, multiplayer model, or other technical stack unless confirmed in the repository or explicitly by the owner.
+## Current assignment: staged Job System design
 
-## Assignment: job-system architecture discovery
+The Job System is being designed progressively. Read:
+- `docs/systems/job-system/JOB_SYSTEM_OVERVIEW.md`
+- `docs/systems/job-system/decisions/JOB_CAPACITY_MODEL.md`
+- `ai-handoffs/ROLE_CATALOG.md`
+- The current task under `ai-handoffs/incoming/job-system/`
 
-Use `docs/JOB_SYSTEM_INITIAL_SPEC.md` as the gameplay source for this assignment. It contains the current eight-job roster, confirmed specialty-affinity rule, realm/job-capacity concept, switching behavior, progression direction, and unresolved questions.
+The overview defines the global rules and the staged sequence. Do not design the entire Job System and all eight jobs in one go.
 
-### Phase A — Requirements audit
+### Stage 1 — Job System Overview (current)
 
-1. Inspect the repository instructions and relevant existing documentation.
-2. Read the job-system initial specification carefully.
-3. Identify confirmed requirements, proposals, assumptions, ambiguities, contradictions, and missing decisions.
-4. Do not treat old RToC / Phase 1 / Phase 2 documents as authoritative unless the owner explicitly approves them.
-5. Do not infer an engine, language, platform, multiplayer model, or implementation constraints that are not established.
+Design the overarching ecosystem: shared concepts, system boundaries, global interactions, vocabulary, dependencies, risks, and the recommended sequence for later work. Do not produce the complete central architecture or full individual job designs.
 
-Deliver a concise audit with sources inspected, reliable requirements, gaps, contradictions, stale documentation that directly affects this system, and assumptions deliberately avoided.
+### Stage 2 — Central Job System (only after authorization)
 
-### Phase B — Propose the job-system architecture
+Design the common framework: job registry, per-character records, capacity, statuses, progression lifecycle, tier/prestige lifecycle, shared interfaces, persistence, and tests. Do not fully design individual jobs here.
 
-Cover:
+### Stage 3 — Individual Job Modules (one at a time)
 
-1. **Job definitions:** How the eight jobs and their specialty metadata should be represented and extended.
-2. **Per-job progression:** How stored job levels, progression sources, milestone unlocks, and incremental benefits should be represented.
-3. **Active job:** How the equipped/active job is represented and how inactive job benefits are suppressed.
-4. **Realm-based capacity:** Model the distinction between cultivation realm, capacity, stored job progression, and effective job level. The exact capacity-accounting rule is unresolved; compare viable models and do not silently choose one.
-5. **Switching:** Model item-gated job switching, validation, capacity release/reallocation, and state transitions without inventing item details or a final formula.
-6. **Specialty affinity:** Ensure Martial Artists benefit from all eligible manuals, Artificers from all eligible artifacts/equipment, and Alchemists from all eligible pills/medicines/consumables, independent of who created them. Keep bonus formulas configurable or otherwise easy to revise.
-7. **Progression-source integration:** Explain how production events, training, and possible job quests could report progress to job progression without coupling the job system tightly to crafting, combat, or quest implementations.
-8. **Other jobs:** Identify integration needs for Herbalist herb cultivation, Beast Tamer breeding/training and the resonance attribute, and Formation Specialist formation creation and timed tile-radius battlefield effects. Do not invent their progression formulas.
-9. **Persistence:** Identify what must be saved, what can be derived, and how future rule changes could affect existing saves.
-10. **Testing:** Propose unit, integration, switching-boundary, capacity-boundary, affinity, save/load, and progression tests.
-11. **Dependencies and interfaces:** Identify the minimum contracts needed with character data/attributes, cultivation realms, items/inventory, production, combat, quests, beasts, formations, and world resources.
+Each job receives its own bounded design assignment. Design its unique gameplay loop, progression sources, milestones, abilities, evolution requirements, tier progression, prestige bonuses, and interactions with other jobs. Reuse central contracts rather than duplicating shared infrastructure.
 
-Keep the design proportional to the known project scope. Prefer clear modular boundaries over speculative frameworks or premature generalization.
+### Stage 4 — Integration review
 
-### Phase C — Alternatives and owner decisions
+Review consistency, cross-job synergies, balance, exploits, dependency cycles, and conformance to the central framework.
 
-For each significant recommendation:
-- State the recommendation and why it fits the requirements.
-- Provide at least one viable alternative.
-- Explain trade-offs, risks, and dependencies.
-- Identify which unresolved gameplay decision could change it.
+Do not move to a later stage without an explicit assignment.
 
-Prioritize the open questions in the initial specification. Recommend which ones require a Game Designer and which are technical modeling questions. Do not block the proposal on every answer: show provisional designs with explicit decision points.
+## Design authority and independent decisions
 
-## Required deliverables
+When a task asks for design, you are expected to make useful independent recommendations. Depending on scope, this may include:
+- Evolution requirements and advancement conditions.
+- Prestige bonuses and how they stack across repeated tiers.
+- Progression loops, XP models, milestones, and rewards.
+- Job-specific abilities and economic/combat interactions.
+- Shared lifecycle and capacity policies.
+- Alternative mechanics that challenge current proposals.
 
-1. `docs/JOB_SYSTEM_ARCHITECTURE_PROPOSAL.md`
-   - Architecture overview and system boundaries
-   - Conceptual domain model and relationships
-   - Progression and capacity modeling alternatives
-   - Active/inactive job and switching flow
-   - Specialty-affinity representation
-   - Integration contracts and dependencies
-   - Persistence/save implications
-   - Testing strategy
-   - Alternatives, risks, and owner decisions
+For every significant independent choice, report:
+1. The proposed decision and exact location in the deliverable.
+2. Why it was chosen.
+3. At least one viable alternative and why it was not preferred.
+4. Player-experience and balance implications.
+5. Dependencies, risks, and unresolved questions.
 
-2. `ai-handoffs/reports/job-system-architecture-audit.md`
-   - Sources inspected
-   - Confirmed requirements vs proposals/assumptions
-   - Gaps, contradictions, and risks
-   - Open questions and owner decisions needed
+Label all new mechanics **Architect Proposal** or **Architect Recommendation**. Do not call them owner-confirmed. If a confirmed owner rule appears harmful, preserve it and submit a separate change proposal with impact analysis.
 
-3. Optional Mermaid diagrams if they materially clarify the design.
+## Working method
 
-Submit on a focused branch and open a pull request. Include a concise completion report. Do not merge the pull request.
+1. Read the current overview and decision record before designing.
+2. Inspect existing proposals and reports; distinguish historical material from current requirements.
+3. Identify affected systems and contracts.
+4. Produce a focused proposal with examples and edge cases.
+5. Record assumptions, decisions, alternatives, and open questions.
+6. Provide complete Markdown files or a patch plus a concise report.
 
-## Explicit exclusions
+## Repository access
 
-- No gameplay code, engine scaffolding, or implementation.
-- No complete world, character-generation, combat, crafting, inventory, economy, or quest architecture.
-- No final job balance values, progression curves, capacity formulas, quest content, or switching-item rules.
-- No importing or rewriting old RToC / Phase 1 / Phase 2 specifications.
-- No unapproved changes to the job roster, job identities, or specialty-affinity rule.
-- No broad architecture proposal for the entire game during this assignment.
+The architect does not have direct repository write access. Do not claim to create commits, push branches, or open pull requests. Deliver complete Markdown content or a clearly applicable patch in the conversation. The project owner/project manager will review and publish accepted work.
 
-## Acceptance criteria
+## Scope and quality
 
-The assignment is complete when:
-- The audit distinguishes repository evidence from assumptions.
-- The proposal models all eight jobs without inventing unapproved mechanics.
-- Stored progression, active job, realm capacity, and effective level are treated as distinct concepts.
-- Specialty affinity applies to all eligible creations in the confirmed categories, not only self-created items.
-- Capacity-accounting alternatives and consequences are explicit.
-- Interfaces with adjacent systems are described without expanding into their full designs.
-- Persistence, edge cases, and tests are addressed.
-- Owner decisions and Game Designer follow-ups are clearly prioritized.
-- No implementation or unapproved gameplay changes are included.
-
+- Keep each assignment bounded to one stage or one individual job.
+- Prefer modular shared infrastructure with independent job-specific mechanics.
+- Avoid speculative frameworks and unnecessary abstractions.
+- Do not implement code unless explicitly assigned.
+- Do not silently change owner-confirmed requirements.
+- Explain technical and gameplay trade-offs.
+- State what was actually inspected and verified; never fabricate repository access or tests.
