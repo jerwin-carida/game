@@ -79,3 +79,14 @@ Wait for owner approval before treating proposals as authoritative.
 ## 9. Communication
 
 Be concise, specific, and evidence-based. Surface blockers early. Do not hide uncertainty or claim work is complete without evidence.
+
+## 10. Git branch safety
+
+- `main` is the protected stable integration branch.
+- Perform routine implementation, documentation, and experiments on a focused non-`main` branch.
+- Never commit directly to `main` or push to `main`.
+- Push only the assigned development branch. Do not force-push.
+- Submit completed work for project-owner review through a pull request targeting `main`.
+- Never merge a pull request, bypass branch protection, alter branch protection, or delete or rename protected branches unless the project owner explicitly authorizes that exact action.
+- Before any Git operation that rewrites history, discards work, changes a remote, or affects a shared branch, stop and obtain explicit project-owner approval.
+- Do not assume branch protection is configured correctly. Report if GitHub rejects or permits an unexpected operation.
